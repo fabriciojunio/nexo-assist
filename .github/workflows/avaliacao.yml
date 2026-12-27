@@ -1,0 +1,50 @@
+name: Avaliação com modelo real
+
+# Roda um modelo aberto no próprio executor do GitHub: sem chave e sem custo. É lento (CPU), por
+# isso só dispara à mão ou quando muda algo que influencia a decisão.
+on:
+  workflow_dispatch:
+    inputs:
+      modelo:
+        description: Modelo do Ollama
+        default: qwen2.5:7b
+  push:
+    branches: ['homologação']
+    paths: ['packages/agent/**', 'evals/**', '.github/workflows/avaliacao.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: avaliacao
+  cancel-in-progress: true
+
+jobs:
+  avaliar:
+    name: Decisões do Anexo A
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    services:
+      ollama:
+        image: ollama/ollama:latest
+        ports: ['11434:11434']
+        env: { OLLAMA_CONTEXT_LENGTH: 8192, OLLAMA_KEEP_ALIVE: 2h }
+    env:
+      MODELO: ${{ inputs.modelo || 'qwen2.5:7b' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: curl --fail --silent --show-error http://localhost:11434/api/pull -d "{\"model\":\"$MODELO\",\"stream\":false}"
+      - name: Avaliar
+        env:
+          MASTRA_TELEMETRY_DISABLED: 'true'
+          AGENT_BASE_URL: http://localhost:11434/v1
+          AGENT_API_KEY: local
+          EVAL_MIN: '0'
+        run: AGENT_MODEL="ollama/$MODELO" npm run -s evals | tee resultado.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: avaliacao, path: resultado.md, retention-days: 90 }

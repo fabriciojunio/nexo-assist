@@ -1,0 +1,75 @@
+name: CI
+
+# Ações fixadas por SHA: a etiqueta de versão pode ser movida, o commit não.
+on:
+  pull_request:
+  push:
+    branches: ['produção', 'homologação']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MASTRA_TELEMETRY_DISABLED: 'true'
+  NEXT_TELEMETRY_DISABLED: '1'
+
+jobs:
+  verificar:
+    name: Formatação, lint, tipos, testes e decisões
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run contrast
+      - run: npm run test:coverage
+      - name: Avaliação das decisões com o modelo simulado
+        run: npm run -s evals | tee -a "$GITHUB_STEP_SUMMARY"
+
+  ponta-a-ponta:
+    name: Build, ponta a ponta e ataques
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with: { name: relatorio-playwright, path: playwright-report/, retention-days: 7 }
+
+  conteiner:
+    name: Imagens sobem e respondem
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: node scripts/setup.mjs
+      - run: docker compose --profile observabilidade up --build --detach --wait --wait-timeout 180
+      - name: Chat pronto e Prometheus coletando os dois serviços
+        run: |
+          curl --fail --silent --show-error http://localhost:3000/ready
+          for attempt in $(seq 1 12); do
+            up=$(docker compose exec -T prometheus wget -qO- 'http://localhost:9090/api/v1/query?query=sum(up)' | jq -r '.data.result[0].value[1] // "0"')
+            [ "$up" = 2 ] && exit 0
+            sleep 5
+          done
+          echo "Serviços coletados: $up de 2"; exit 1
+      - if: failure()
+        run: docker compose --profile observabilidade logs --tail 60

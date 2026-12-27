@@ -1,0 +1,6 @@
+version: 2
+# Limite 0: só alertas de vulnerabilidade, sem branch automática. A atualização é feita na homologação.
+updates:
+  - { package-ecosystem: npm, directory: /, schedule: { interval: weekly }, open-pull-requests-limit: 0 }
+  - { package-ecosystem: github-actions, directory: /, schedule: { interval: weekly }, open-pull-requests-limit: 0 }
+  - { package-ecosystem: docker, directory: /, schedule: { interval: weekly }, open-pull-requests-limit: 0 }
