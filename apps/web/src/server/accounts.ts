@@ -44,7 +44,7 @@ export class Accounts {
   private readonly database: Database;
   private readonly now: () => Date;
   private readonly failures: RateLimiter;
-  private readonly decoyHash = hashPassword(randomBytes(16).toString('hex'));
+  private decoyHash: Promise<string> | undefined;
 
   constructor(database: Database, now: () => Date = () => new Date()) {
     this.database = database;
@@ -73,7 +73,10 @@ export class Accounts {
     const row = await this.database.get('SELECT * FROM users WHERE email = ?', email);
     const user = row ? userRow.parse(row) : null;
     // Conta inexistente passa pelo mesmo cálculo, para o tempo de resposta não revelar quem tem conta.
-    const matches = await verifyPassword(password, user?.password_hash ?? (await this.decoyHash));
+    const matches = await verifyPassword(
+      password,
+      user?.password_hash ?? (await (this.decoyHash ??= hashPassword(randomBytes(16).toString('hex')))),
+    );
     if (!user || !matches) {
       await this.failures.hit(email);
       throw new AppError(401, 'E-mail ou senha incorretos.');

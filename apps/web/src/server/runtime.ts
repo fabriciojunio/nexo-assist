@@ -24,9 +24,13 @@ const startEmbeddedTickets = (env: Env, logger: Logger) =>
   });
 
 async function start() {
+  const startedAt = performance.now();
   const env = readEnv(process.env);
   const logger = createLogger({ service: 'web', level: env.LOG_LEVEL });
-  const database = await openDatabase(env.DATABASE_URL ?? env.WEB_DB, CHAT_SCHEMA);
+  const [database, embedded] = await Promise.all([
+    openDatabase(env.DATABASE_URL ?? env.WEB_DB, CHAT_SCHEMA),
+    env.TICKETS_EMBEDDED ? startEmbeddedTickets(env, logger) : null,
+  ]);
   const accounts = new Accounts(database);
   const store = new ConversationStore(database);
   const metrics = createMetrics();
@@ -35,7 +39,6 @@ async function start() {
   // Na máquina, trocar a senha no .env vale na partida seguinte. Publicado, repetir isto atrasaria cada partida.
   if (isFirst || !env.DATABASE_URL) await seedPeople(accounts, env.DEMO_PASSWORD);
   if (isFirst) await seedConversations(store, now);
-  const embedded = env.TICKETS_EMBEDDED ? await startEmbeddedTickets(env, logger) : null;
 
   const desk = new ServiceDesk({
     database,
@@ -63,7 +66,7 @@ async function start() {
     logger.info('demo_restarted');
   };
 
-  logger.info('started', { model: env.AGENT_MODEL });
+  logger.info('started', { model: env.AGENT_MODEL, ms: Math.round(performance.now() - startedAt) });
   return { env, logger, database, accounts, metrics, desk, restartDemoIfIdle };
 }
 

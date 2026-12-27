@@ -29,6 +29,7 @@ services:
       TICKETS_SERVICE_TOKEN: ${TICKETS_SERVICE_TOKEN:?rode npm run setup}
       METRICS_TOKEN: ${METRICS_TOKEN:-}
       DEMO_PASSWORD: ${DEMO_PASSWORD:?rode npm run setup}
+      DEMO_ACCESS: ${DEMO_ACCESS:-false}
       AGENT_MODEL: ${AGENT_MODEL:-simulado}
       AGENT_API_KEY: ${AGENT_API_KEY:-}
       AGENT_BASE_URL: ${AGENT_BASE_URL:-}

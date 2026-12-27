@@ -2,6 +2,8 @@ import { redirect } from 'next/navigation';
 import { LoginForm } from '../../components/login-form.tsx';
 import { Logo } from '../../components/ui.tsx';
 import { sessionUser } from '../../server/http.ts';
+import { runtime } from '../../server/runtime.ts';
+import { demoAccess } from '../../server/seed.ts';
 
 const FACTS = [
   ['30', 'mensagens por sessão'],
@@ -12,6 +14,7 @@ const FACTS = [
 export default async function LoginPage() {
   const user = await sessionUser();
   if (user) redirect(user.role === 'analyst' ? '/console' : '/');
+  const { env } = await runtime();
   return (
     <main className="grid min-h-dvh lg:grid-cols-[1fr_640px]">
       <section className="bg-inverse text-on-inverse hidden flex-col justify-between p-14 lg:flex">
@@ -57,7 +60,7 @@ export default async function LoginPage() {
           <Logo className="mb-6 size-8 lg:hidden" />
           <h2 className="font-serif text-[40px] leading-[1.1] tracking-[-0.8px]">Entrar</h2>
           <p className="text-muted mt-2">Use seu e-mail corporativo e a senha da rede Nexo.</p>
-          <LoginForm />
+          <LoginForm demo={env.DEMO_ACCESS ? demoAccess(env.DEMO_PASSWORD) : null} />
         </div>
         <footer className="text-muted flex justify-between text-xs">
           <span>© 2026 Nexo · Service desk de TI</span>

@@ -81,3 +81,10 @@ test('entrada mostra erro claro e o celular não quebra', async ({ page }) => {
   await page.goto('/perfil');
   await expect(page.getByText('Windows 10')).toBeVisible();
 });
+
+test('acesso de teste abre a área certa com um clique', async ({ page }) => {
+  await page.goto('/login');
+  await page.screenshot({ path: 'test-results/telas/entrada.png' });
+  await page.getByRole('button', { name: /Rafael Lima/ }).click();
+  await page.waitForURL('**/console');
+});

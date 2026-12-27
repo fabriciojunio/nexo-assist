@@ -8,23 +8,20 @@ import { Button, Notice } from './ui.tsx';
 const FIELD =
   'border-line-strong focus-within:border-primary focus-within:ring-primary flex h-11 items-center gap-2.5 rounded-lg border px-3.5 focus-within:ring-1';
 
-export function LoginForm() {
+type Credentials = { email: string; password: string; remember: boolean };
+export type DemoAccess = { password: string; accounts: { email: string; name: string; hint: string }[] };
+
+export function LoginForm({ demo }: { demo: DemoAccess | null }) {
   const [isVisible, setIsVisible] = useState(false);
   const [isForgotten, setIsForgotten] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function submit(event: SubmitEvent<HTMLFormElement>): Promise<void> {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
+  async function signIn(credentials: Credentials): Promise<void> {
     setIsSending(true);
     setError(null);
     try {
-      const { home } = await postJson<{ home: string }>('/api/session', {
-        email: form.get('email'),
-        password: form.get('password'),
-        remember: form.get('remember') === 'on',
-      });
+      const { home } = await postJson<{ home: string }>('/api/session', credentials);
       window.location.assign(home);
     } catch (failure) {
       setError(messageOf(failure));
@@ -32,8 +29,22 @@ export function LoginForm() {
     }
   }
 
+  function submit(event: SubmitEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const text = (field: string): string => {
+      const value = form.get(field);
+      return typeof value === 'string' ? value : '';
+    };
+    void signIn({
+      email: text('email'),
+      password: text('password'),
+      remember: form.get('remember') === 'on',
+    });
+  }
+
   return (
-    <form method="post" onSubmit={(event) => void submit(event)} className="mt-8 flex flex-col gap-5">
+    <form method="post" onSubmit={submit} className="mt-8 flex flex-col gap-5">
       {error && <Notice>{error}</Notice>}
       <label className="flex flex-col gap-2 text-sm font-medium">
         E-mail corporativo
@@ -100,6 +111,27 @@ export function LoginForm() {
         {isSending ? 'Entrando…' : 'Entrar'}
         {!isSending && <ArrowRight aria-hidden className="size-4" />}
       </Button>
+      {demo && (
+        <section aria-labelledby="demo-access" className="border-line border-t pt-5">
+          <h3 id="demo-access" className="text-sm font-medium">
+            Acesso de teste
+          </h3>
+          <p className="text-muted mt-1 text-sm">Entre com um clique. As contas e os chamados são simulados.</p>
+          <div className="mt-3 flex flex-col gap-2">
+            {demo.accounts.map(({ email, name, hint }) => (
+              <Button
+                key={email}
+                disabled={isSending}
+                className="justify-between"
+                onClick={() => void signIn({ email, password: demo.password, remember: false })}
+              >
+                {name}
+                <span className="text-muted font-normal">{hint}</span>
+              </Button>
+            ))}
+          </div>
+        </section>
+      )}
     </form>
   );
 }

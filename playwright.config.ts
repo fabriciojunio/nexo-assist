@@ -39,6 +39,7 @@ export default defineConfig({
             TICKETS_SERVICE_TOKEN: TEST_SECRET,
             METRICS_TOKEN: TEST_SECRET,
             DEMO_PASSWORD: 'senha-de-teste',
+            DEMO_ACCESS: 'true',
             AGENT_MODEL: 'simulado',
           },
         },
