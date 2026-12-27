@@ -1,0 +1,78 @@
+# docker compose up --build                             chat e serviço de chamados
+# docker compose --profile observabilidade up --build   mais Prometheus e Grafana (porta 3001)
+x-hardening: &hardening
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  restart: unless-stopped
+
+services:
+  tickets:
+    <<: *hardening
+    build: { context: ., target: tickets }
+    environment:
+      TICKETS_SERVICE_TOKEN: ${TICKETS_SERVICE_TOKEN:?rode npm run setup}
+      TICKETS_OUTAGE_RATE: ${TICKETS_OUTAGE_RATE:-0.03}
+      TICKETS_OUTAGE_MS: ${TICKETS_OUTAGE_MS:-2500}
+    volumes: [tickets-data:/data]
+    # Sem porta publicada: só o chat e o Prometheus alcançam o serviço.
+    networks: [internal]
+
+  web:
+    <<: *hardening
+    build: { context: ., target: web }
+    depends_on: [tickets]
+    environment:
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      TICKETS_URL: http://tickets:4000
+      TICKETS_SERVICE_TOKEN: ${TICKETS_SERVICE_TOKEN:?rode npm run setup}
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?rode npm run setup}
+      AGENT_MODEL: ${AGENT_MODEL:-simulado}
+      AGENT_API_KEY: ${AGENT_API_KEY:-}
+      AGENT_BASE_URL: ${AGENT_BASE_URL:-}
+      AGENT_DAILY_TURNS: ${AGENT_DAILY_TURNS:-500}
+    volumes: [web-data:/data]
+    ports: ['127.0.0.1:3000:3000']
+    networks: [internal, edge]
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/ready').then((r) => process.exit(r.ok ? 0 : 1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  prometheus:
+    profiles: [observabilidade]
+    image: prom/prometheus:v3.6.0@sha256:76947e7ef22f8a698fc638f706685909be425dbe09bd7a2cd7aca849f79b5f64
+    volumes: ['./observabilidade/prometheus:/etc/prometheus:ro', 'prometheus-data:/prometheus']
+    secrets: [metrics_token]
+    networks: [internal]
+
+  grafana:
+    profiles: [observabilidade]
+    image: grafana/grafana:12.2.0@sha256:74144189b38447facf737dfd0f3906e42e0776212bf575dc3334c3609183adf7
+    depends_on: [prometheus]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${DEMO_PASSWORD:?rode npm run setup}
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+      GF_ANALYTICS_REPORTING_ENABLED: 'false'
+    volumes:
+      - ./observabilidade/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observabilidade/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ['127.0.0.1:3001:3000']
+    networks: [internal, edge]
+
+secrets:
+  metrics_token:
+    environment: METRICS_TOKEN
+
+networks:
+  internal:
+    internal: true
+  edge:
+
+volumes:
+  tickets-data:
+  web-data:
+  prometheus-data:
