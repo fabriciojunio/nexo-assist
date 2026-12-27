@@ -12,12 +12,15 @@
     "apps/*"
   ],
   "scripts": {
-    "dev": "node scripts/dev.mjs",
+    "setup": "node scripts/setup.mjs",
+    "dev": "node scripts/run.mjs dev",
     "build": "npm run build -w @nexo/web",
+    "start": "node scripts/run.mjs start",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "tsc -p .",
+    "typecheck": "tsc -p . && tsc -p apps/web",
+    "contrast": "node scripts/verificar-contraste.mjs apps/web/src/styles/tokens.css apps/web/src/styles/contraste.json",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
