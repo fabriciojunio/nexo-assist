@@ -148,6 +148,12 @@ export class ConversationStore {
     await this.database.run('UPDATE conversations SET busy_until = NULL WHERE id = ?', id);
   }
 
+  /** Quando alguém mexeu em alguma conversa pela última vez. */
+  async lastActivity(): Promise<Date> {
+    const row = await this.database.get<{ at: string | null }>('SELECT MAX(updated_at) AS at FROM conversations');
+    return new Date(row?.at ?? 0);
+  }
+
   async clear(): Promise<void> {
     for (const table of ['drafts', 'messages', 'conversations']) await this.database.run(`DELETE FROM ${table}`);
   }

@@ -8,8 +8,7 @@ mostra o que foi feito e por quê. **Dados simulados.**
 
 ## Ver funcionando
 
-**[nexo-assist-demo.vercel.app](https://nexo-assist-demo.vercel.app)**, com as contas da tabela abaixo. A
-demonstração é compartilhada e volta aos dados iniciais depois de 12 horas. Ela usa o modelo simulado, então
+**[nexo-assist-demo.vercel.app](https://nexo-assist-demo.vercel.app)**, com as contas da tabela abaixo. A demonstração é compartilhada e volta aos dados iniciais quando alguém entra depois de 30 minutos sem uso. Ela usa o modelo simulado, então
 não há chave de provedor nem custo para proteger. Há limite por minuto, por sessão e por dia. Os dois ambientes
 estão descritos em [AMBIENTES.md](AMBIENTES.md).
 

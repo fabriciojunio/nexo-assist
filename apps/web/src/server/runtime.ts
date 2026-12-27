@@ -20,7 +20,6 @@ const startEmbeddedTickets = (env: Env, logger: Logger) =>
     host: '127.0.0.1',
     port: 0,
     instability: { outageRate: 0.03, outageMs: 2500 },
-    resetHours: env.DEMO_RESET_HOURS,
     logger,
   });
 
@@ -32,7 +31,7 @@ async function start() {
   const store = new ConversationStore(database);
   const metrics = createMetrics();
   const now = new Date();
-  const isFirst = await claimSeed(database, 'chat', now, env.DEMO_RESET_HOURS);
+  const isFirst = await claimSeed(database, 'chat', now);
   // Na máquina, trocar a senha no .env vale na partida seguinte. Publicado, repetir isto atrasaria cada partida.
   if (isFirst || !env.DATABASE_URL) await seedPeople(accounts, env.DEMO_PASSWORD);
   if (isFirst) await seedConversations(store, now);
@@ -52,8 +51,20 @@ async function start() {
       onRetry: metrics.ticketsRetry,
     }),
   });
+  /** Quem chega depois de um tempo parado encontra a demonstração como no README, e ninguém a perde no meio do uso. */
+  const restartDemoIfIdle = async (): Promise<void> => {
+    const idleMs = env.DEMO_RESET_MINUTES * 60_000;
+    if (!embedded || idleMs === 0) return;
+    const at = new Date();
+    if (at.getTime() - (await store.lastActivity()).getTime() < idleMs) return;
+    if (!(await claimSeed(database, 'chat', at, idleMs))) return;
+    await seedConversations(store, at);
+    await embedded.reset();
+    logger.info('demo_restarted');
+  };
+
   logger.info('started', { model: env.AGENT_MODEL });
-  return { env, logger, database, accounts, metrics, desk };
+  return { env, logger, database, accounts, metrics, desk, restartDemoIfIdle };
 }
 
 export type Runtime = Awaited<ReturnType<typeof start>>;
