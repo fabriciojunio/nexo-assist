@@ -22,7 +22,7 @@ function* toParts(decision: Decision): Generator<Part> {
 /** Modelo por regras, sem rede e sem custo, com a mesma interface de um provedor real. */
 export function createScriptedModel(): ScriptedModel {
   const respond: ScriptedModel['doStream'] = ({ prompt }) =>
-    Promise.resolve({ stream: ReadableStream.from(toParts(decide(readConversation(prompt)))) });
+    Promise.resolve({ stream: streamOf([...toParts(decide(readConversation(prompt)))]) });
   return {
     specificationVersion: 'v2',
     provider: 'nexo',
@@ -32,3 +32,11 @@ export function createScriptedModel(): ScriptedModel {
     doStream: respond,
   };
 }
+
+const streamOf = <T>(parts: T[]): ReadableStream<T> =>
+  new ReadableStream({
+    start(controller) {
+      for (const part of parts) controller.enqueue(part);
+      controller.close();
+    },
+  });
