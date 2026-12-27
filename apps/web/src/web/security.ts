@@ -10,6 +10,7 @@ export function securityHeaders({ nonce, isDev, https }: HeaderOptions): Record<
     `font-src 'self'`,
     `connect-src 'self'`,
     `object-src 'none'`,
+    `worker-src 'none'`,
     `base-uri 'none'`,
     `form-action 'self'`,
     `frame-ancestors 'none'`,
@@ -18,6 +19,7 @@ export function securityHeaders({ nonce, isDev, https }: HeaderOptions): Record<
   return {
     'Content-Security-Policy': policy.join('; '),
     'Cross-Origin-Opener-Policy': 'same-origin',
+    'Cross-Origin-Embedder-Policy': 'require-corp',
     'X-Robots-Tag': 'noindex, nofollow',
     'Cache-Control': 'no-store',
     ...(https ? { 'Strict-Transport-Security': 'max-age=63072000; includeSubDomains' } : {}),
@@ -34,6 +36,15 @@ export function isTrustedOrigin(method: string, headers: Headers, appOrigin: str
   if (origin && origin !== 'null') return origin === appOrigin;
   return headers.get('sec-fetch-site') === 'same-origin';
 }
+
+/** Com HTTPS, o prefixo `__Host-` impede que um subdomínio troque o cookie. */
+export const sessionCookieName = (appUrl: string): string =>
+  appUrl.startsWith('https:') ? '__Host-nexo_session' : 'nexo_session';
+
+const PAGES = ['/', '/console', '/perfil'];
+
+/** Página pedida sem cookie nenhum nem chega a ser montada. Cookie falso é recusado adiante, na sessão. */
+export const needsLogin = (path: string, hasCookie: boolean): boolean => !hasCookie && PAGES.includes(path);
 
 const MAX_BODY_BYTES = 16 * 1024;
 

@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { bodyTooLarge, isTrustedOrigin, securityHeaders } from './web/security.ts';
+import { bodyTooLarge, isTrustedOrigin, needsLogin, securityHeaders, sessionCookieName } from './web/security.ts';
 
 const METHODS = ['GET', 'HEAD', 'POST'];
 
@@ -18,6 +18,11 @@ export function proxy(request: NextRequest): NextResponse {
   if (!METHODS.includes(method)) return deny(405, 'Método não permitido.');
   if (!isTrustedOrigin(method, request.headers, appUrl.origin)) return deny(403, 'Origem não permitida.');
   if (bodyTooLarge(method, request.headers)) return deny(413, 'Requisição grande demais.');
+
+  const hasCookie = request.cookies.has(sessionCookieName(appUrl.href));
+  if (needsLogin(request.nextUrl.pathname, hasCookie)) {
+    return new NextResponse(null, { status: 307, headers: { ...headers, location: '/login' } });
+  }
 
   const forwarded = new Headers(request.headers);
   forwarded.set('x-nonce', nonce);

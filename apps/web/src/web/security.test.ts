@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bodyTooLarge, isTrustedOrigin, securityHeaders } from './security.ts';
+import { bodyTooLarge, isTrustedOrigin, needsLogin, securityHeaders, sessionCookieName } from './security.ts';
 
 const APP = 'http://localhost:3000';
 const headers = (values: Record<string, string>) => new Headers(values);
@@ -33,4 +33,16 @@ it('em produção não libera estilo nem script sem nonce', () => {
   const policy = securityHeaders({ nonce: 'abc', isDev: false, https: true })['Content-Security-Policy'];
   expect(policy).not.toContain('unsafe');
   expect(policy).toContain("'nonce-abc'");
+});
+
+it('manda para a entrada só quem pede uma página sem cookie', () => {
+  expect(needsLogin('/console', false)).toBe(true);
+  expect(needsLogin('/console', true)).toBe(false);
+  expect(needsLogin('/login', false)).toBe(false);
+  expect(needsLogin('/api/conversation', false)).toBe(false);
+});
+
+it('com HTTPS o cookie usa o prefixo que prende ao domínio', () => {
+  expect(sessionCookieName('https://nexo.example')).toBe('__Host-nexo_session');
+  expect(sessionCookieName('http://localhost:3000')).toBe('nexo_session');
 });

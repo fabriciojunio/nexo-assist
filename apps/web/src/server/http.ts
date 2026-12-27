@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { MAX_MESSAGE_LENGTH, type SessionUser } from '../shared/types.ts';
+import { sessionCookieName } from '../web/security.ts';
 import { AppError } from './errors.ts';
 import { runtime, type Runtime } from './runtime.ts';
 
@@ -13,9 +14,7 @@ export const draftEditSchema = z.object({
   description: z.string().trim().min(10).max(2000),
 });
 
-/** Com HTTPS, o prefixo `__Host-` impede que um subdomínio troque o cookie. */
-export const sessionCookie = ({ env }: Runtime): string =>
-  env.APP_URL.startsWith('https:') ? '__Host-nexo_session' : 'nexo_session';
+export const sessionCookie = ({ env }: Runtime): string => sessionCookieName(env.APP_URL);
 
 export async function sessionUser(): Promise<SessionUser | null> {
   const app = await runtime();
