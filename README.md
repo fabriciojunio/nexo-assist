@@ -11,9 +11,9 @@ mostra o que foi feito e por quê. **Dados simulados.**
 **[nexo-assist-demo.vercel.app](https://nexo-assist-demo.vercel.app)**
 
 Em **Acesso de teste**, na entrada, um clique abre a conta de uma funcionária ou de um analista. Não precisa de
-cadastro. A demonstração é compartilhada e volta aos dados iniciais quando alguém entra depois de 30 minutos sem uso. Ela usa o modelo simulado, então
-não há chave de provedor nem custo para proteger. Há limite por minuto, por sessão e por dia. Os dois ambientes
-estão descritos em [AMBIENTES.md](AMBIENTES.md).
+cadastro. A demonstração é compartilhada e volta aos dados iniciais quando alguém entra depois de 10 minutos
+sem uso. Ela usa o modelo simulado, então não há chave de provedor nem custo para proteger. Há limite por
+minuto, por sessão e por dia. Os dois ambientes estão descritos em [AMBIENTES.md](AMBIENTES.md).
 
 ## Como rodar
 
