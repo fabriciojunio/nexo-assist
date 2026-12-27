@@ -38,3 +38,14 @@ Thumbs.db
 # Logs
 *.log
 logs/
+
+# Bancos locais e resultados de teste
+/data/
+.next/
+playwright-report/
+test-results/
+*.tsbuildinfo
+next-env.d.ts
+
+.vercel
+.env*

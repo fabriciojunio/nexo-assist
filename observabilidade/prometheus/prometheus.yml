@@ -1,0 +1,13 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files: [alertas.yml]
+
+scrape_configs:
+  - job_name: web
+    authorization:
+      credentials_file: /run/secrets/metrics_token
+    static_configs: [{ targets: ['web:3000'] }]
+  - job_name: tickets
+    static_configs: [{ targets: ['tickets:4000'] }]

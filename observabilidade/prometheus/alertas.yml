@@ -1,0 +1,24 @@
+groups:
+  - name: nexo-assist
+    rules:
+      - alert: ServicoForaDoAr
+        expr: up == 0
+        for: 1m
+        labels: { severidade: alta }
+        annotations: { resumo: 'O serviço {{ $labels.job }} não responde há 1 minuto.' }
+      - alert: ModeloIndisponivel
+        expr: increase(nexo_turn_seconds_count{outcome="model_unavailable"}[5m]) > 2
+        labels: { severidade: alta }
+        annotations: { resumo: 'O modelo falhou mais de duas vezes em 5 minutos. O chat oferece analista.' }
+      - alert: RespostaLenta
+        expr: histogram_quantile(0.95, sum by (le) (rate(nexo_turn_seconds_bucket[10m]))) > 15
+        for: 5m
+        labels: { severidade: media }
+        annotations: { resumo: '5% dos turnos passam de 15 segundos.' }
+      - alert: MuitaBaixaConfianca
+        expr: >
+          sum(increase(nexo_handoffs_total{reason="low_confidence"}[1h]))
+          / clamp_min(sum(increase(nexo_turn_seconds_count[1h])), 1) > 0.2
+        for: 15m
+        labels: { severidade: media }
+        annotations: { resumo: 'Mais de 20% dos turnos viram baixa confiança. Falta artigo ou piorou o modelo.' }

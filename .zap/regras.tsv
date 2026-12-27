@@ -1,0 +1,4 @@
+10049	IGNORE	(conteúdo não armazenável: é o objetivo de Cache-Control no-store)
+10109	IGNORE	(aplicação web moderna: aviso informativo)
+10111	IGNORE	(tela de entrada identificada: aviso informativo)
+10202	IGNORE	(sem token de propósito: a origem é conferida em todo POST, com teste em tests/e2e/ataques.spec.ts)

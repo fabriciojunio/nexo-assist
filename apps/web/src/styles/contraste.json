@@ -1,0 +1,37 @@
+{
+  "text": [
+    ["--text", "--paper"],
+    ["--text", "--canvas"],
+    ["--text", "--chat"],
+    ["--text", "--agent-bubble"],
+    ["--text", "--success-subtle"],
+    ["--text-muted", "--paper"],
+    ["--text-muted", "--canvas"],
+    ["--text-muted", "--chat"],
+    ["--text-muted", "--agent-bubble"],
+    ["--text-soft", "--success-subtle"],
+    ["--on-inverse", "--inverse"],
+    ["--on-inverse", "--inverse-raised"],
+    ["--on-inverse-muted", "--inverse"],
+    ["--on-inverse-muted", "--inverse-raised"],
+    ["--on-primary", "--primary"],
+    ["--on-primary", "--primary-hover"],
+    ["--primary-text", "--paper"],
+    ["--primary-text", "--canvas"],
+    ["--primary-text", "--primary-subtle"],
+    ["--primary-text", "--agent-bubble"],
+    ["--success", "--paper"],
+    ["--success", "--success-subtle"],
+    ["--warning", "--paper"],
+    ["--warning", "--warning-subtle"],
+    ["--danger", "--paper"],
+    ["--danger", "--canvas"],
+    ["--danger", "--danger-subtle"]
+  ],
+  "nonText": [
+    ["--primary", "--paper"],
+    ["--primary", "--canvas"],
+    ["--line-strong", "--paper"],
+    ["--on-inverse-muted", "--inverse"]
+  ]
+}

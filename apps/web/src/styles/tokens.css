@@ -1,0 +1,100 @@
+/*
+ * Única fonte de valores visuais. As cores vêm do protótipo da Nexo (ver DESIGN.md).
+ * Componentes usam só as classes geradas em @theme. Depois de mudar: npm run contrast.
+ */
+:root {
+  --ink-900: #1b2430;
+  --ink-800: #262f40;
+  --ink-600: #4d5866;
+  --ink-500: #5b6675;
+  --ink-300: #b4bfcd;
+  --mist-300: #7d8896;
+  --mist-200: #e1e6ec;
+  --mist-100: #edf0f5;
+  --mist-50: #f6f8fa;
+  --white: #ffffff;
+  --blue-800: #004b9c;
+  --blue-700: #0061c9;
+  --blue-500: #0a7cff;
+  --blue-100: #e3eefc;
+  --blue-50: #eef6ff;
+  --green-700: #0f6b41;
+  --green-500: #14b86a;
+  --green-50: #e6f7ee;
+  --amber-700: #875200;
+  --amber-500: #f0a30a;
+  --amber-50: #fff5e0;
+  --red-700: #b3261e;
+  --red-500: #e5383b;
+  --red-50: #fdecea;
+}
+
+:root {
+  color-scheme: light;
+  --paper: var(--white);
+  --canvas: var(--mist-50);
+  --chat: var(--mist-100);
+  --text: var(--ink-900);
+  --text-muted: var(--ink-500);
+  --text-soft: var(--ink-600);
+  --inverse: var(--ink-900);
+  --inverse-raised: var(--ink-800);
+  --on-inverse: var(--white);
+  --on-inverse-muted: var(--ink-300);
+  --line: var(--mist-200);
+  --line-strong: var(--mist-300);
+  --primary: var(--blue-700);
+  --primary-hover: var(--blue-800);
+  --primary-text: var(--blue-700);
+  --primary-subtle: var(--blue-50);
+  --agent-bubble: var(--blue-100);
+  --on-primary: var(--white);
+  --brand: var(--blue-500);
+  --success: var(--green-700);
+  --success-subtle: var(--green-50);
+  --success-dot: var(--green-500);
+  --warning: var(--amber-700);
+  --warning-subtle: var(--amber-50);
+  --warning-dot: var(--amber-500);
+  --danger: var(--red-700);
+  --danger-subtle: var(--red-50);
+  --danger-dot: var(--red-500);
+  --neutral-dot: var(--mist-300);
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-paper: var(--paper);
+  --color-canvas: var(--canvas);
+  --color-chat: var(--chat);
+  --color-text: var(--text);
+  --color-muted: var(--text-muted);
+  --color-soft: var(--text-soft);
+  --color-inverse: var(--inverse);
+  --color-inverse-raised: var(--inverse-raised);
+  --color-on-inverse: var(--on-inverse);
+  --color-on-inverse-muted: var(--on-inverse-muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-text: var(--primary-text);
+  --color-primary-subtle: var(--primary-subtle);
+  --color-agent-bubble: var(--agent-bubble);
+  --color-on-primary: var(--on-primary);
+  --color-brand: var(--brand);
+  --color-success: var(--success);
+  --color-success-subtle: var(--success-subtle);
+  --color-success-dot: var(--success-dot);
+  --color-warning: var(--warning);
+  --color-warning-subtle: var(--warning-subtle);
+  --color-warning-dot: var(--warning-dot);
+  --color-danger: var(--danger);
+  --color-danger-subtle: var(--danger-subtle);
+  --color-danger-dot: var(--danger-dot);
+  --color-neutral-dot: var(--neutral-dot);
+
+  --font-sans: 'Schibsted Grotesk Variable', system-ui, sans-serif;
+  --font-serif: 'Newsreader Variable', Georgia, serif;
+  --shadow-card: 0 1px 2px rgb(27 36 48 / 6%), 0 4px 12px rgb(27 36 48 / 5%);
+}

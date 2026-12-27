@@ -1,0 +1,39 @@
+import type { AddressInfo } from 'node:net';
+import { claimSeed, openDatabase } from '@nexo/database';
+import type { Logger } from '@nexo/telemetry';
+import { createInstability, type Instability } from './instability.ts';
+import { TicketRepository, TICKETS_SCHEMA } from './repository.ts';
+import { seedTickets } from './seed.ts';
+import { createTicketServer } from './server.ts';
+
+type Options = {
+  location: string;
+  serviceToken: string;
+  host: string;
+  /** Zero escolhe uma porta livre. */
+  port: number;
+  instability: Instability;
+  resetHours?: number;
+  logger: Logger;
+};
+
+/** Sobe o serviço de chamados. Roda no próprio processo ou dentro do chat, sempre atrás de HTTP. */
+export async function startTickets({ location, serviceToken, host, port, instability, resetHours, logger }: Options) {
+  const database = await openDatabase(location, TICKETS_SCHEMA);
+  const repository = new TicketRepository(database);
+  const now = new Date();
+  if (await claimSeed(database, 'tickets', now, resetHours)) await repository.reset(seedTickets(now));
+
+  const server = createTicketServer({ repository, serviceToken, isDown: createInstability(instability), logger });
+  await new Promise<void>((resolve) => server.listen(port, host, resolve));
+  const { port: actualPort } = server.address() as AddressInfo;
+  logger.info('listening', { port: actualPort });
+
+  return {
+    url: `http://${host}:${actualPort}`,
+    async stop(): Promise<void> {
+      await new Promise((resolve) => server.close(resolve));
+      await database.close();
+    },
+  };
+}
