@@ -11,7 +11,9 @@ export function numbered(sql: string): string {
 }
 
 export async function openPostgres(url: string, schema: string): Promise<Database> {
-  const pool = new pg.Pool({ connectionString: url, max: 4, idleTimeoutMillis: 5000, connectionTimeoutMillis: 10_000 });
+  // Confere o certificado do servidor. A biblioteca já trata "require" assim e avisa que isso vai mudar.
+  const connectionString = url.replace('sslmode=require', 'sslmode=verify-full');
+  const pool = new pg.Pool({ connectionString, max: 4, idleTimeoutMillis: 5000, connectionTimeoutMillis: 10_000 });
   // Conexão ociosa derrubada pelo servidor: o pool abre outra. Sem isto, o processo cairia.
   pool.on('error', () => undefined);
   await pool.query(`BEGIN; SELECT pg_advisory_xact_lock(${SCHEMA_LOCK}); ${schema}; COMMIT;`);

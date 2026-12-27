@@ -31,9 +31,11 @@ async function start() {
   const accounts = new Accounts(database);
   const store = new ConversationStore(database);
   const metrics = createMetrics();
-  await seedPeople(accounts, env.DEMO_PASSWORD);
   const now = new Date();
-  if (await claimSeed(database, 'chat', now, env.DEMO_RESET_HOURS)) await seedConversations(store, now);
+  const isFirst = await claimSeed(database, 'chat', now, env.DEMO_RESET_HOURS);
+  // Na máquina, trocar a senha no .env vale na partida seguinte. Publicado, repetir isto atrasaria cada partida.
+  if (isFirst || !env.DATABASE_URL) await seedPeople(accounts, env.DEMO_PASSWORD);
+  if (isFirst) await seedConversations(store, now);
   const embedded = env.TICKETS_EMBEDDED ? await startEmbeddedTickets(env, logger) : null;
 
   const desk = new ServiceDesk({
