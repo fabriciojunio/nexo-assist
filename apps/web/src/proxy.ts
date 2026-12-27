@@ -21,7 +21,11 @@ export function proxy(request: NextRequest): NextResponse {
 
   const hasCookie = request.cookies.has(sessionCookieName(appUrl.href));
   if (needsLogin(request.nextUrl.pathname, hasCookie)) {
-    return new NextResponse(null, { status: 307, headers: { ...headers, location: new URL('/login', appUrl).href } });
+    const location = new URL('/login', appUrl).href;
+    return new NextResponse(null, {
+      status: 307,
+      headers: { ...headers, location, 'content-type': 'text/plain; charset=utf-8' },
+    });
   }
 
   const forwarded = new Headers(request.headers);
