@@ -75,14 +75,14 @@ export function impactOf(text: string): WorkImpact {
 }
 
 export const hasCommitmentToday = (text: string): boolean =>
-  has(text, /\b(reuniao|apresentacao|entrega|fechamento|prazo|cliente)\b.*\b(hoje|agora|daqui a pouco|as \d+)\b/) ||
+  has(text, /\b(reuniao|apresentacao|entrega|fechamento|prazo|cliente)\b.*\b(hoje|agora|daqui a pouco|as \d+h?)\b/) ||
   has(text, /\b(hoje|agora)\b.*\b(reuniao|apresentacao|entrega|fechamento|prazo|cliente)\b/);
 
 /** Só responde quando a pessoa disse. "Meu notebook" não conta: o problema pode ser do andar todo. */
 export function affectedIn(text: string): Affected | null {
   if (has(text, /\b(toda a empresa|empresa (toda|inteira)|todo mundo|ninguem consegue)\b/)) return 'company';
   if (has(text, /\b((minha|nossa|toda a|a) equipe|(meu|nosso) (time|setor)|time todo|equipe inteira)\b/)) return 'team';
-  if (has(text, /\b(so eu|so comigo|apenas eu|somente eu|nao sei)\b/)) return 'self';
+  if (has(text, /\b(so eu|so comigo|so (para|pra) mim|apenas eu|somente eu|nao sei)\b/)) return 'self';
   return null;
 }
 

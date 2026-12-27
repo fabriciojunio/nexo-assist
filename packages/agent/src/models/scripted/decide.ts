@@ -16,6 +16,7 @@ const PERSON = 'Falar com um analista';
 const ASK_INFO = 'Pode escrever a informação que eu preparo a atualização do';
 const CLARIFY = 'O problema é com o quê?';
 const AFFECTED_QUESTION = 'Quem está sendo afetado?';
+const AFFECTED_OPTIONS = ['Só eu', 'Minha equipe', 'Toda a empresa', 'Não sei'];
 const LOW_CONFIDENCE = 41;
 
 const list = (value: unknown): ToolOutput[] => (Array.isArray(value) ? (value as ToolOutput[]) : []);
@@ -64,8 +65,10 @@ export function decide(conversation: Conversation): Decision {
   if (text.asksStatus(current)) return findTicket(results);
 
   if (previousReply.includes(AFFECTED_QUESTION)) {
-    const problem = problemIn(earlier) ?? current;
-    return openTicket(problem, text.affectedIn(current) ?? 'self', conversation);
+    const problem = problemIn(earlier);
+    // "Só eu" é só a resposta; "Só eu, e tenho reunião às 14h" também muda a prioridade.
+    const story = AFFECTED_OPTIONS.includes(current) ? problem : [problem, current].filter(Boolean).join(' ');
+    return openTicket(story ?? current, text.affectedIn(current) ?? 'self', conversation);
   }
   if (current === OPEN_TICKET || (text.alreadyTried(current) && previousReply.includes('[usou os artigos'))) {
     return openTicket(problemIn(earlier) ?? current, text.affectedIn(current), conversation);
@@ -146,12 +149,7 @@ function openTicket(problem: string, affected: Affected | null, { results }: Con
     return proposeNote(reopen ? 'proposeReopen' : 'proposeUpdate', str(existing['id']), problem);
   }
   if (affected === null) {
-    return ask('Entendi. Para definir a prioridade, preciso saber o alcance.', AFFECTED_QUESTION, [
-      'Só eu',
-      'Minha equipe',
-      'Toda a empresa',
-      'Não sei',
-    ]);
+    return ask('Entendi. Para definir a prioridade, preciso saber o alcance.', AFFECTED_QUESTION, AFFECTED_OPTIONS);
   }
   return call('proposeTicket', {
     message: 'Montei o rascunho do chamado. Confira e confirme para eu abrir.',
