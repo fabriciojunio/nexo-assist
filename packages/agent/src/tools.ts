@@ -199,7 +199,7 @@ export function createServiceDeskTools(turn: TurnContext) {
             };
           }
           const { priority, reason: priorityReason } = classifyPriority({ affected, workImpact, commitmentToday });
-          const draft = drafts.create({
+          const draft = await drafts.create({
             kind: 'create',
             ...content,
             affected,
@@ -246,7 +246,7 @@ export function createServiceDeskTools(turn: TurnContext) {
             result: 'O chamado não está aberto ou não é desta pessoa.',
           };
         }
-        const draft = drafts.create({ kind: 'update', ticketId, ticketTitle: ticket.title, text });
+        const draft = await drafts.create({ kind: 'update', ticketId, ticketTitle: ticket.title, text });
         turn.finish(speech, { kind: 'draft', draftId: draft.id });
         return { output: { draftId: draft.id }, result: 'Aguardando sua confirmação.' };
       }),
@@ -269,7 +269,7 @@ export function createServiceDeskTools(turn: TurnContext) {
             result: 'Fora do prazo de 7 dias para reabrir.',
           };
         }
-        const draft = drafts.create({ kind: 'reopen', ticketId, ticketTitle: ticket.title, text });
+        const draft = await drafts.create({ kind: 'reopen', ticketId, ticketTitle: ticket.title, text });
         turn.finish(speech, { kind: 'draft', draftId: draft.id });
         return { output: { draftId: draft.id }, result: 'Aguardando sua confirmação.' };
       }),

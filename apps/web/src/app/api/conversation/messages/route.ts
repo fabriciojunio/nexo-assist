@@ -2,6 +2,9 @@ import type { StreamEvent } from '../../../../shared/types.ts';
 import { AppError } from '../../../../server/errors.ts';
 import { messageSchema, readBody, route } from '../../../../server/http.ts';
 
+/** Segundos que a hospedagem deixa a resposta aberta: cobre o turno mais longo. */
+export const maxDuration = 90;
+
 /** Resposta em Server-Sent Events: ações, texto e, por último, a conversa já gravada. */
 export const POST = route('employee', async ({ app, user, correlationId, request }) => {
   const { text } = await readBody(request, messageSchema);

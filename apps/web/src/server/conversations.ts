@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { DatabaseSync } from 'node:sqlite';
+import type { Database } from '@nexo/database';
 import type { Card, Draft, DraftPayload, DraftStatus, Handoff, Step } from '@nexo/agent';
 import type {
   ConversationState,
@@ -57,65 +57,106 @@ const SELECT_CONVERSATION = `
 
 /** Persistência das conversas. Sem regra de negócio: quem decide é o `ServiceDesk`. */
 export class ConversationStore {
-  private readonly database: DatabaseSync;
+  private readonly database: Database;
   private readonly now: () => Date;
 
-  constructor(database: DatabaseSync, now: () => Date = () => new Date()) {
+  constructor(database: Database, now: () => Date = () => new Date()) {
     this.database = database;
     this.now = now;
   }
 
-  open(employeeId: string): Conversation {
-    const row = this.database
-      .prepare(`${SELECT_CONVERSATION} WHERE employee_id = ? AND state <> 'resolved' ORDER BY created_at DESC LIMIT 1`)
-      .get(employeeId) as ConversationRow | undefined;
+  async open(employeeId: string): Promise<Conversation> {
+    const row = await this.database.get<ConversationRow>(
+      `${SELECT_CONVERSATION} WHERE employee_id = ? AND state <> 'resolved' ORDER BY created_at DESC LIMIT 1`,
+      employeeId,
+    );
     return row ? this.toConversation(row) : this.create(employeeId);
   }
 
-  create(employeeId: string): Conversation {
+  async create(employeeId: string): Promise<Conversation> {
     const id = randomUUID();
     const at = this.now().toISOString();
-    this.database
-      .prepare(
-        `INSERT INTO conversations (id, employee_id, state, created_at, updated_at) VALUES (?, ?, 'agent', ?, ?)`,
-      )
-      .run(id, employeeId, at, at);
+    await this.database.run(
+      `INSERT INTO conversations (id, employee_id, state, created_at, updated_at) VALUES (?, ?, 'agent', ?, ?)`,
+      id,
+      employeeId,
+      at,
+      at,
+    );
     return { id, employeeId, state: 'agent', analystId: null, analystName: null, handoff: null };
   }
 
-  find(id: string): Conversation | null {
-    const row = this.database.prepare(`${SELECT_CONVERSATION} WHERE conversations.id = ?`).get(id) as
-      ConversationRow | undefined;
+  async find(id: string): Promise<Conversation | null> {
+    const row = await this.database.get<ConversationRow>(`${SELECT_CONVERSATION} WHERE conversations.id = ?`, id);
     return row ? this.toConversation(row) : null;
   }
 
-  change(id: string, change: Pick<Conversation, 'state' | 'analystId' | 'handoff'>): void {
-    this.database
-      .prepare('UPDATE conversations SET state = ?, analyst_id = ?, handoff = ?, updated_at = ? WHERE id = ?')
-      .run(
-        change.state,
-        change.analystId,
-        change.handoff ? JSON.stringify(change.handoff) : null,
-        this.now().toISOString(),
-        id,
-      );
+  /**
+   * Troca o estado só se ele ainda for o esperado. Com dois analistas clicando em "Assumir" ao mesmo
+   * tempo, o banco deixa um passar e o outro recebe `false`.
+   */
+  async change(
+    { id, state }: Pick<Conversation, 'id' | 'state'>,
+    next: Pick<Conversation, 'state' | 'analystId' | 'handoff'>,
+  ): Promise<boolean> {
+    const changed = await this.database.run(
+      'UPDATE conversations SET state = ?, analyst_id = ?, handoff = ?, updated_at = ? WHERE id = ? AND state = ?',
+      next.state,
+      next.analystId,
+      next.handoff ? JSON.stringify(next.handoff) : null,
+      this.now().toISOString(),
+      id,
+      state,
+    );
+    return changed === 1;
   }
 
-  addMessage(conversationId: string, message: NewMessage): void {
+  /** Com `onlyIn`, a mensagem só entra se a conversa ainda estiver naquele estado. */
+  async addMessage(conversationId: string, message: NewMessage, onlyIn?: ConversationState): Promise<boolean> {
     const at = this.now().toISOString();
     const { role, author = null, text, cards = [], steps = [] } = message;
-    this.database
-      .prepare(
-        'INSERT INTO messages (conversation_id, role, author, text, cards, steps, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-      )
-      .run(conversationId, role, author, text, JSON.stringify(cards), JSON.stringify(steps), at);
-    this.database.prepare('UPDATE conversations SET updated_at = ? WHERE id = ?').run(at, conversationId);
+    const added = await this.database.run(
+      `INSERT INTO messages (conversation_id, role, author, text, cards, steps, created_at)
+       SELECT id, ?, ?, ?, ?, ?, ? FROM conversations WHERE id = ? AND state = COALESCE(?, state)`,
+      role,
+      author,
+      text,
+      JSON.stringify(cards),
+      JSON.stringify(steps),
+      at,
+      conversationId,
+      onlyIn ?? null,
+    );
+    if (added === 0) return false;
+    await this.database.run('UPDATE conversations SET updated_at = ? WHERE id = ?', at, conversationId);
+    return true;
   }
 
-  messages(conversationId: string): Message[] {
-    const rows = this.database
-      .prepare('SELECT * FROM messages WHERE conversation_id = ? ORDER BY id')
-      .all(conversationId) as unknown as MessageRow[];
+  /** Reserva a conversa para uma operação. A reserva vence sozinha se o processo morrer no meio. */
+  async acquire(id: string, forMs: number): Promise<boolean> {
+    const now = this.now();
+    const acquired = await this.database.run(
+      'UPDATE conversations SET busy_until = ? WHERE id = ? AND (busy_until IS NULL OR busy_until <= ?)',
+      new Date(now.getTime() + forMs).toISOString(),
+      id,
+      now.toISOString(),
+    );
+    return acquired === 1;
+  }
+
+  async release(id: string): Promise<void> {
+    await this.database.run('UPDATE conversations SET busy_until = NULL WHERE id = ?', id);
+  }
+
+  async clear(): Promise<void> {
+    for (const table of ['drafts', 'messages', 'conversations']) await this.database.run(`DELETE FROM ${table}`);
+  }
+
+  async messages(conversationId: string): Promise<Message[]> {
+    const rows = await this.database.all<MessageRow>(
+      'SELECT * FROM messages WHERE conversation_id = ? ORDER BY id',
+      conversationId,
+    );
     return rows.map((row) => ({
       id: row.id,
       role: row.role,
@@ -128,64 +169,75 @@ export class ConversationStore {
   }
 
   /** Respostas do agent desde a data, em todas as conversas: base do teto diário de gasto. */
-  agentReplies(since: Date): number {
-    const row = this.database
-      .prepare(`SELECT COUNT(*) AS total FROM messages WHERE role = 'agent' AND created_at >= ?`)
-      .get(since.toISOString()) as { total: number };
-    return row.total;
+  async agentReplies(since: Date): Promise<number> {
+    const row = await this.database.get<{ total: number }>(
+      `SELECT CAST(COUNT(*) AS INTEGER) AS total FROM messages WHERE role = 'agent' AND created_at >= ?`,
+      since.toISOString(),
+    );
+    return row?.total ?? 0;
   }
 
   /** Um rascunho novo substitui o anterior: só pode haver um esperando confirmação. */
-  createDraft(conversationId: string, payload: DraftPayload): Draft {
-    this.database
-      .prepare(`UPDATE drafts SET status = 'cancelled' WHERE conversation_id = ? AND status = 'pending'`)
-      .run(conversationId);
-    const row = this.database
-      .prepare(`INSERT INTO drafts (conversation_id, status, payload) VALUES (?, 'pending', ?) RETURNING *`)
-      .get(conversationId, JSON.stringify(payload)) as DraftRow;
+  async createDraft(conversationId: string, payload: DraftPayload): Promise<Draft> {
+    await this.database.run(
+      `UPDATE drafts SET status = 'cancelled' WHERE conversation_id = ? AND status = 'pending'`,
+      conversationId,
+    );
+    const row = await this.database.get<DraftRow>(
+      `INSERT INTO drafts (conversation_id, status, payload) VALUES (?, 'pending', ?) RETURNING *`,
+      conversationId,
+      JSON.stringify(payload),
+    );
+    if (!row) throw new Error('O banco não devolveu o rascunho criado');
     return toDraft(row);
   }
 
   /** Busca sempre junto com a conversa, para rascunho de outra pessoa nunca ser encontrado. */
-  findDraft(conversationId: string, draftId: string): Draft | null {
-    const row = this.database
-      .prepare('SELECT * FROM drafts WHERE conversation_id = ? AND number = ?')
-      .get(conversationId, draftNumber(draftId)) as DraftRow | undefined;
+  async findDraft(conversationId: string, draftId: string): Promise<Draft | null> {
+    const row = await this.database.get<DraftRow>(
+      'SELECT * FROM drafts WHERE conversation_id = ? AND number = ?',
+      conversationId,
+      draftNumber(draftId),
+    );
     return row ? toDraft(row) : null;
   }
 
-  drafts(conversationId: string): Draft[] {
-    const rows = this.database
-      .prepare('SELECT * FROM drafts WHERE conversation_id = ? ORDER BY number')
-      .all(conversationId) as unknown as DraftRow[];
+  async drafts(conversationId: string): Promise<Draft[]> {
+    const rows = await this.database.all<DraftRow>(
+      'SELECT * FROM drafts WHERE conversation_id = ? ORDER BY number',
+      conversationId,
+    );
     return rows.map(toDraft);
   }
 
-  saveDraft({ id, status, payload, ticketId }: Draft): void {
-    this.database
-      .prepare('UPDATE drafts SET status = ?, payload = ?, ticket_id = ? WHERE number = ?')
-      .run(status, JSON.stringify(payload), ticketId, draftNumber(id));
+  async saveDraft({ id, status, payload, ticketId }: Draft): Promise<void> {
+    await this.database.run(
+      'UPDATE drafts SET status = ?, payload = ?, ticket_id = ? WHERE number = ?',
+      status,
+      JSON.stringify(payload),
+      ticketId,
+      draftNumber(id),
+    );
   }
 
-  view(conversation: Conversation): ConversationView {
-    const messages = this.messages(conversation.id);
+  async view(conversation: Conversation): Promise<ConversationView> {
+    const messages = await this.messages(conversation.id);
     return {
       id: conversation.id,
       state: conversation.state,
       analyst: conversation.analystName,
       handoff: conversation.handoff,
       messages,
-      drafts: Object.fromEntries(this.drafts(conversation.id).map((draft) => [draft.id, draft])),
+      drafts: Object.fromEntries((await this.drafts(conversation.id)).map((draft) => [draft.id, draft])),
       sent: messages.filter(({ role }) => role === 'employee').length,
     };
   }
 
-  summaries(limit = 100): ConversationSummary[] {
-    const rows = this.database
-      .prepare(
-        `SELECT conversations.*, employees.name, employees.department, analysts.name AS analyst_name,
+  async summaries(limit = 100): Promise<ConversationSummary[]> {
+    const rows = await this.database.all<SummaryRow>(
+      `SELECT conversations.*, employees.name, employees.department, analysts.name AS analyst_name,
            last.text AS last_text, last.role AS last_role,
-           (SELECT COUNT(*) FROM messages WHERE conversation_id = conversations.id AND role = 'employee'
+           (SELECT CAST(COUNT(*) AS INTEGER) FROM messages WHERE conversation_id = conversations.id AND role = 'employee'
               AND id > seen_message_id AND state <> 'resolved') AS unread
          FROM conversations
          JOIN users AS employees ON employees.id = conversations.employee_id
@@ -193,8 +245,8 @@ export class ConversationStore {
          JOIN messages AS last ON last.id = (
            SELECT MAX(id) FROM messages WHERE conversation_id = conversations.id AND role <> 'system')
          ORDER BY conversations.updated_at DESC LIMIT ?`,
-      )
-      .all(limit) as unknown as SummaryRow[];
+      limit,
+    );
     return rows.map((row) => ({
       id: row.id,
       employee: { id: row.employee_id, name: row.name, department: row.department },
@@ -208,12 +260,12 @@ export class ConversationStore {
     }));
   }
 
-  markSeen(id: string): void {
-    this.database
-      .prepare(
-        'UPDATE conversations SET seen_message_id = COALESCE((SELECT MAX(id) FROM messages WHERE conversation_id = ?), 0) WHERE id = ?',
-      )
-      .run(id, id);
+  async markSeen(id: string): Promise<void> {
+    await this.database.run(
+      'UPDATE conversations SET seen_message_id = COALESCE((SELECT MAX(id) FROM messages WHERE conversation_id = ?), 0) WHERE id = ?',
+      id,
+      id,
+    );
   }
 
   private toConversation(row: ConversationRow): Conversation {

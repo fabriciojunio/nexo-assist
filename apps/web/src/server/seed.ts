@@ -24,13 +24,17 @@ export async function seedPeople(accounts: Accounts, password: string): Promise<
   for (const person of PEOPLE) await accounts.add(person, password);
 }
 
-/** Duas conversas prontas, para o console não abrir vazio na primeira execução. */
-export function seedConversations(store: ConversationStore, now: Date): void {
-  if (store.summaries(1).length > 0) return;
+/** Recomeça com duas conversas prontas, para o console não abrir vazio. */
+export async function seedConversations(store: ConversationStore, now: Date): Promise<void> {
+  await store.clear();
 
-  const resolved = store.open('bruno');
-  store.addMessage(resolved.id, { role: 'employee', author: 'Bruno Costa', text: 'Qual o horário do service desk?' });
-  store.addMessage(resolved.id, {
+  const resolved = await store.open('bruno');
+  await store.addMessage(resolved.id, {
+    role: 'employee',
+    author: 'Bruno Costa',
+    text: 'Qual o horário do service desk?',
+  });
+  await store.addMessage(resolved.id, {
     role: 'agent',
     text: 'O service desk atende de segunda a sexta, das 8h às 18h. Fora desse horário há plantão só para casos críticos.',
     steps: [
@@ -43,13 +47,13 @@ export function seedConversations(store: ConversationStore, now: Date): void {
       },
     ],
   });
-  store.change(resolved.id, { state: 'resolved', analystId: null, handoff: null });
+  await store.change(resolved, { state: 'resolved', analystId: null, handoff: null });
 
-  const waiting = store.open('carla');
+  const waiting = await store.open('carla');
   const text = 'O sistema fica estranho quando vou fechar o mês, mas não aparece erro.';
-  store.addMessage(waiting.id, { role: 'employee', author: 'Carla Dias', text });
+  await store.addMessage(waiting.id, { role: 'employee', author: 'Carla Dias', text });
   const handoff = buildHandoff({ reason: 'low_confidence', summary: text, confidence: 41 }, now);
-  store.addMessage(waiting.id, {
+  await store.addMessage(waiting.id, {
     role: 'agent',
     text: 'Não tenho segurança para resolver isso sozinho, então chamei um analista com o resumo da conversa.',
     cards: [{ kind: 'handoff', handoff }],
@@ -63,6 +67,6 @@ export function seedConversations(store: ConversationStore, now: Date): void {
       },
     ],
   });
-  store.change(waiting.id, { state: 'waiting_analyst', analystId: null, handoff });
-  store.addMessage(waiting.id, { role: 'system', text: `Transferida para ${handoff.team}` });
+  await store.change(waiting, { state: 'waiting_analyst', analystId: null, handoff });
+  await store.addMessage(waiting.id, { role: 'system', text: `Transferida para ${handoff.team}` });
 }

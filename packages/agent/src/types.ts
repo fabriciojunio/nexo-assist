@@ -55,7 +55,7 @@ export type TicketGateway = {
   list: () => Promise<Ticket[]>;
   get: (id: string) => Promise<Ticket | null>;
 };
-export type DraftStore = { create: (payload: DraftPayload) => Draft };
+export type DraftStore = { create: (payload: DraftPayload) => Draft | Promise<Draft> };
 
 export class TicketsUnavailableError extends Error {
   override name = 'TicketsUnavailableError';

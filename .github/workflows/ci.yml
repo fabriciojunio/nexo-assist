@@ -36,6 +36,25 @@ jobs:
       - name: Avaliação das decisões com o modelo simulado
         run: npm run -s evals | tee -a "$GITHUB_STEP_SUMMARY"
 
+  postgres:
+    name: Serviços no PostgreSQL
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      banco:
+        image: postgres:17-alpine
+        env: { POSTGRES_DB: nexo, POSTGRES_HOST_AUTH_METHOD: trust }
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: npm run test:postgres
+        env: { TEST_DATABASE_URL: 'postgres://postgres@127.0.0.1:5432/nexo' }
+
   ponta-a-ponta:
     name: Build, ponta a ponta e ataques
     runs-on: ubuntu-24.04

@@ -1,110 +1,93 @@
-import { DatabaseSync } from 'node:sqlite';
 import { ticketSchema, type NewTicket, type Ticket, type TicketEntry } from '@nexo/core';
+import { SEEDS_SCHEMA, type Database } from '@nexo/database';
 
-const SCHEMA = `
-  PRAGMA journal_mode = WAL;
-  PRAGMA foreign_keys = ON;
+export const TICKETS_SCHEMA = `
   CREATE TABLE IF NOT EXISTS tickets (
     id TEXT PRIMARY KEY,
     requester_id TEXT NOT NULL,
     updated_at TEXT NOT NULL,
+    idempotency_key TEXT UNIQUE,
     body TEXT NOT NULL
-  ) STRICT;
+  );
   CREATE INDEX IF NOT EXISTS tickets_by_requester ON tickets (requester_id, updated_at DESC);
-  CREATE TABLE IF NOT EXISTS idempotency (
-    key TEXT PRIMARY KEY,
-    ticket_id TEXT NOT NULL REFERENCES tickets (id)
-  ) STRICT;
-  CREATE TABLE IF NOT EXISTS counters (name TEXT PRIMARY KEY, value INTEGER NOT NULL) STRICT;
-  INSERT OR IGNORE INTO counters VALUES ('ticket', 20519);
+  CREATE TABLE IF NOT EXISTS counters (name TEXT PRIMARY KEY, value INTEGER NOT NULL);
+  INSERT INTO counters VALUES ('ticket', 20519) ON CONFLICT (name) DO NOTHING;
+  ${SEEDS_SCHEMA}
 `;
 
 type Row = { body: string };
-const parse = (row: unknown): Ticket => ticketSchema.parse(JSON.parse((row as Row).body));
+const parse = (row: Row): Ticket => ticketSchema.parse(JSON.parse(row.body));
 
 export class TicketRepository {
-  readonly #db: DatabaseSync;
+  readonly #db: Database;
 
-  constructor(path: string) {
-    this.#db = new DatabaseSync(path);
-    this.#db.exec(SCHEMA);
+  constructor(database: Database) {
+    this.#db = database;
   }
 
-  isEmpty(): boolean {
-    return this.#db.prepare('SELECT 1 FROM tickets LIMIT 1').get() === undefined;
+  /** Troca tudo pelos chamados de demonstração. */
+  async reset(tickets: Ticket[]): Promise<void> {
+    await this.#db.run('DELETE FROM tickets');
+    for (const ticket of tickets) await this.#insert(ticket, null);
   }
 
-  save(ticket: Ticket): void {
-    this.#db
-      .prepare(
-        `INSERT INTO tickets (id, requester_id, updated_at, body) VALUES (?, ?, ?, ?)
-         ON CONFLICT (id) DO UPDATE SET updated_at = excluded.updated_at, body = excluded.body`,
-      )
-      .run(ticket.id, ticket.requesterId, ticket.updatedAt, JSON.stringify(ticket));
-  }
-
-  find(id: string): Ticket | null {
-    const row = this.#db.prepare('SELECT body FROM tickets WHERE id = ?').get(id);
+  async find(id: string): Promise<Ticket | null> {
+    const row = await this.#db.get<Row>('SELECT body FROM tickets WHERE id = ?', id);
     return row ? parse(row) : null;
   }
 
-  listByRequester(requesterId: string): Ticket[] {
-    return this.#db
-      .prepare('SELECT body FROM tickets WHERE requester_id = ? ORDER BY updated_at DESC')
-      .all(requesterId)
-      .map(parse);
+  async listByRequester(requesterId: string): Promise<Ticket[]> {
+    const rows = await this.#db.all<Row>(
+      'SELECT body FROM tickets WHERE requester_id = ? ORDER BY updated_at DESC',
+      requesterId,
+    );
+    return rows.map(parse);
   }
 
   /**
    * Cria uma única vez por chave. Se a resposta se perder na rede e o cliente repetir o pedido,
-   * recebe o mesmo chamado em vez de abrir outro.
+   * recebe o mesmo chamado em vez de abrir outro. Pedido repetido pode pular um número.
    */
-  create(input: NewTicket, requesterId: string, key: string, now: Date): Ticket {
+  async create(input: NewTicket, requesterId: string, key: string, now: Date): Promise<Ticket> {
     const scopedKey = `${requesterId}:${key}`;
-    const known = this.#db.prepare('SELECT ticket_id FROM idempotency WHERE key = ?').get(scopedKey) as
-      { ticket_id: string } | undefined;
-    if (known) return this.#mustFind(known.ticket_id);
-
-    this.#db.exec('BEGIN IMMEDIATE');
-    try {
-      const { value } = this.#db
-        .prepare(`UPDATE counters SET value = value + 1 WHERE name = 'ticket' RETURNING value`)
-        .get() as { value: number };
-      const at = now.toISOString();
-      const ticket: Ticket = {
-        ...input,
-        id: `${input.type === 'incident' ? 'INC' : 'REQ'}-${value}`,
-        requesterId,
-        status: 'open',
-        assignee: null,
-        createdAt: at,
-        updatedAt: at,
-        resolvedAt: null,
-        entries: [],
-      };
-      this.save(ticket);
-      this.#db.prepare('INSERT INTO idempotency VALUES (?, ?)').run(scopedKey, ticket.id);
-      this.#db.exec('COMMIT');
-      return ticket;
-    } catch (error) {
-      this.#db.exec('ROLLBACK');
-      throw error;
-    }
+    const counter = await this.#db.get<{ value: number }>(
+      `UPDATE counters SET value = value + 1 WHERE name = 'ticket' RETURNING value`,
+    );
+    const at = now.toISOString();
+    const ticket: Ticket = {
+      ...input,
+      id: `${input.type === 'incident' ? 'INC' : 'REQ'}-${counter?.value}`,
+      requesterId,
+      status: 'open',
+      assignee: null,
+      createdAt: at,
+      updatedAt: at,
+      resolvedAt: null,
+      entries: [],
+    };
+    if (await this.#insert(ticket, scopedKey)) return ticket;
+    const known = await this.#db.get<Row>('SELECT body FROM tickets WHERE idempotency_key = ?', scopedKey);
+    if (!known) throw new Error('Chamado recusado sem outro com a mesma chave');
+    return parse(known);
   }
 
-  change(ticket: Ticket, changes: Partial<Ticket>, entry: TicketEntry): Ticket {
+  async change(ticket: Ticket, changes: Partial<Ticket>, entry: TicketEntry): Promise<Ticket> {
     const next = { ...ticket, ...changes, updatedAt: entry.at, entries: [...ticket.entries, entry] };
-    this.save(next);
+    const body = JSON.stringify(next);
+    await this.#db.run('UPDATE tickets SET updated_at = ?, body = ? WHERE id = ?', next.updatedAt, body, ticket.id);
     return next;
   }
 
-  close(): void {
-    this.#db.close();
-  }
-
-  #mustFind(id: string): Ticket {
-    const ticket = this.find(id);
-    if (!ticket) throw new Error(`Chamado ${id} registrado na idempotência, mas ausente`);
-    return ticket;
+  async #insert(ticket: Ticket, idempotencyKey: string | null): Promise<boolean> {
+    const inserted = await this.#db.run(
+      `INSERT INTO tickets (id, requester_id, updated_at, idempotency_key, body) VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT (idempotency_key) DO NOTHING`,
+      ticket.id,
+      ticket.requesterId,
+      ticket.updatedAt,
+      idempotencyKey,
+      JSON.stringify(ticket),
+    );
+    return inserted === 1;
   }
 }

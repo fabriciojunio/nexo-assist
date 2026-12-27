@@ -1,11 +1,6 @@
-import { mkdirSync } from 'node:fs';
-import { dirname } from 'node:path';
 import { createLogger } from '@nexo/telemetry';
 import { z } from 'zod';
-import { createInstability } from './instability.ts';
-import { TicketRepository } from './repository.ts';
-import { seedTickets } from './seed.ts';
-import { createTicketServer } from './server.ts';
+import { startTickets } from './start.ts';
 
 const env = z
   .object({
@@ -20,25 +15,13 @@ const env = z
   .parse(process.env);
 
 const logger = createLogger({ service: 'tickets', level: env.LOG_LEVEL });
-mkdirSync(dirname(env.TICKETS_DB), { recursive: true });
-const repository = new TicketRepository(env.TICKETS_DB);
-if (repository.isEmpty()) for (const ticket of seedTickets(new Date())) repository.save(ticket);
-
-const server = createTicketServer({
-  repository,
+const server = await startTickets({
+  location: env.TICKETS_DB,
   serviceToken: env.TICKETS_SERVICE_TOKEN,
-  isDown: createInstability({ outageRate: env.TICKETS_OUTAGE_RATE, outageMs: env.TICKETS_OUTAGE_MS }),
+  host: env.TICKETS_HOST,
+  port: env.TICKETS_PORT,
+  instability: { outageRate: env.TICKETS_OUTAGE_RATE, outageMs: env.TICKETS_OUTAGE_MS },
   logger,
 });
-server.listen(env.TICKETS_PORT, env.TICKETS_HOST, () => {
-  logger.info('listening', { port: env.TICKETS_PORT });
-});
 
-for (const signal of ['SIGINT', 'SIGTERM'] as const) {
-  process.on(signal, () => {
-    server.close(() => {
-      repository.close();
-      process.exit(0);
-    });
-  });
-}
+for (const signal of ['SIGINT', 'SIGTERM'] as const) process.on(signal, () => void server.stop());

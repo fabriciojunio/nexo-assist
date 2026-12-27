@@ -16,7 +16,7 @@ export async function POST(request: Request): Promise<Response> {
       path: '/',
       ...(credentials.remember ? { expires: expiresAt } : {}),
     });
-    return Response.json({ home: app.accounts.userOf(token)?.role === 'analyst' ? '/console' : '/' });
+    return Response.json({ home: (await app.accounts.userOf(token))?.role === 'analyst' ? '/console' : '/' });
   } catch (error) {
     return errorResponse(app, correlationId(null), error);
   }

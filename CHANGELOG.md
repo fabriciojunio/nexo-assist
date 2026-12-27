@@ -7,4 +7,5 @@
 - Serviço de chamados separado, com quedas simuladas.
 - Console do analista: assumir, responder, devolver e encerrar.
 - Motivo, resultado e confiança visíveis em cada resposta.
+- SQLite na máquina e PostgreSQL na versão publicada, com os mesmos testes nos dois.
 - Avaliação de decisões, teste de intrusão automatizado, métricas e painéis.

@@ -53,12 +53,12 @@ flowchart LR
   A[Analista] --> W
   subgraph W[apps/web · Next.js]
     T[Telas] --> R[Rotas] --> S[ServiceDesk<br/>regras do atendimento]
-    S --> B[(SQLite<br/>conversas, rascunhos, sessões)]
+    S --> B[(SQLite ou PostgreSQL<br/>conversas, rascunhos, sessões)]
   end
   S --> G[packages/agent · Mastra<br/>decide e propõe]
   G --> M[Modelo<br/>simulado ou real]
   S -->|token, retry, idempotência| C[services/tickets<br/>sistema legado simulado]
-  C --> D[(SQLite<br/>chamados)]
+  C --> D[(SQLite ou PostgreSQL<br/>chamados)]
 ```
 
 | Pasta                | Responsabilidade                                                                         |
@@ -67,6 +67,7 @@ flowchart LR
 | `packages/agent`     | Instruções, ferramentas, central de ajuda e modelo simulado. Só conhece interfaces       |
 | `services/tickets`   | Sistema de chamados à parte, com banco próprio e quedas simuladas de 2,5 segundos        |
 | `apps/web`           | Telas, sessão, persistência, transferência e o único caminho que grava um chamado        |
+| `packages/database`  | SQLite e PostgreSQL atrás da mesma interface, limites de uso e carga da demonstração     |
 | `packages/telemetry` | Log em JSON sem dado sensível, id de correlação e métricas                               |
 | `evals`              | Casos que conferem as decisões do agent                                                  |
 
@@ -113,9 +114,9 @@ encontrou, o tempo e a confiança. O console do analista mostra o mesmo.
 | ------------------------------------ | ------------------------------------------------------ | --------------------------------------------------- |
 | Mastra com um agent só               | Ferramentas tipadas e troca de modelo por configuração | Dependência grande para um agent                    |
 | Modelo simulado como padrão          | Roda sem chave, sem custo, e o teste é determinístico  | Não entende linguagem livre como um LLM             |
-| SQLite do próprio Node               | Um comando para rodar, dados sobrevivem ao reinício    | Uma instância só. Com mais, iria para PostgreSQL    |
+| SQLite na máquina, PostgreSQL no ar  | Um comando para rodar e nada para instalar             | Só SQL que os dois entendem                         |
 | Consulta a cada 2,5 s no console     | Simples e se recupera sozinha de queda de rede         | Mensagem demora até 2,5 s. WebSocket seria imediato |
-| Limites de uso em memória            | Sem Redis para rodar localmente                        | Zeram ao reiniciar                                  |
+| Trava e limites de uso no banco      | Valem com várias instâncias, sem Redis                 | Uma consulta a mais por mensagem                    |
 | Só as 12 últimas mensagens no modelo | Custo por turno não cresce com a conversa              | Detalhe antigo pode sair do contexto                |
 
 **Custo:** no máximo 6 chamadas ao modelo e 700 tokens de saída por turno, 30 mensagens por sessão, 10 por
@@ -140,7 +141,7 @@ chamado que não existe. Ver o [modelo de ameaças](docs/seguranca/modelo-de-ame
 1. Avaliar três modelos comerciais com os mesmos casos e escolher por acerto e custo.
 2. Usar conversas reais, com consentimento, para ampliar os casos: 18 são poucos.
 3. Entrar com o provedor de identidade da empresa em vez de senha própria.
-4. Trocar a consulta periódica por eventos e o SQLite por PostgreSQL, para mais de uma instância.
+4. Trocar a consulta periódica por eventos.
 5. Busca por significado na central de ajuda. A atual é por palavras e basta para 8 artigos, não para 800.
 
 ## Telas

@@ -2,9 +2,10 @@ import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createLogger } from '@nexo/telemetry';
+import { openDatabase, type Database } from '@nexo/database';
 import { ticketSchema, type NewTicket, type Ticket } from '@nexo/core';
 import { createInstability } from './instability.ts';
-import { TicketRepository } from './repository.ts';
+import { TicketRepository, TICKETS_SCHEMA } from './repository.ts';
 import { seedTickets } from './seed.ts';
 import { createTicketServer } from './server.ts';
 
@@ -22,12 +23,14 @@ const NEW_TICKET: NewTicket = {
 
 let server: Server;
 let repository: TicketRepository;
+let database: Database;
 let down = false;
 
 beforeEach(async () => {
   down = false;
-  repository = new TicketRepository(':memory:');
-  for (const ticket of seedTickets(NOW)) repository.save(ticket);
+  database = await openDatabase(process.env.TEST_DATABASE_URL ?? ':memory:', TICKETS_SCHEMA);
+  repository = new TicketRepository(database);
+  await repository.reset(seedTickets(NOW));
   server = createTicketServer({
     repository,
     serviceToken: TOKEN,
@@ -39,7 +42,7 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   await new Promise((resolve) => server.close(resolve));
-  repository.close();
+  await database.close();
 });
 
 type Call = { as?: string; analyst?: boolean; method?: string; body?: unknown; headers?: Record<string, string> };
@@ -111,7 +114,11 @@ describe('escrita', () => {
   it('cria com número do tipo certo e aberto', async () => {
     const { status, json } = await create('chave-0001');
     expect(status).toBe(201);
-    expect(ticketSchema.parse(json)).toMatchObject({ id: 'INC-20520', status: 'open', requesterId: 'ana' });
+    expect(ticketSchema.parse(json)).toMatchObject({
+      id: expect.stringMatching(/^INC-\d{5}$/) as string,
+      status: 'open',
+      requesterId: 'ana',
+    });
   });
   it('repetir a chave devolve o mesmo chamado; outra pessoa com a mesma chave cria o seu', async () => {
     const first = (await create('chave-0001')).json as Ticket;

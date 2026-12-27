@@ -10,13 +10,13 @@ export const POST = route<{ id: string; action: string }>(
         await app.desk.assume(context, params.id);
         break;
       case 'return':
-        app.desk.giveBack(context, params.id);
+        await app.desk.giveBack(context, params.id);
         break;
       case 'close':
-        app.desk.close(context, params.id);
+        await app.desk.close(context, params.id);
         break;
       case 'reply':
-        app.desk.reply(context, params.id, (await readBody(request, messageSchema)).text);
+        await app.desk.reply(context, params.id, (await readBody(request, messageSchema)).text);
         break;
       default:
         throw notFound();

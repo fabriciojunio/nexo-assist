@@ -7,6 +7,7 @@ COPY package.json package-lock.json ./
 COPY apps/web/package.json apps/web/
 COPY packages/agent/package.json packages/agent/
 COPY packages/core/package.json packages/core/
+COPY packages/database/package.json packages/database/
 COPY packages/telemetry/package.json packages/telemetry/
 COPY services/tickets/package.json services/tickets/
 RUN npm ci --ignore-scripts
@@ -32,6 +33,7 @@ EXPOSE 4000
 CMD ["node", "src/main.ts"]
 
 FROM runtime AS web
+COPY --from=build /app/services services
 COPY --from=build --chown=node:node /app/apps/web apps/web
 ENV WEB_DB=/data/nexo.db
 WORKDIR /app/apps/web

@@ -22,5 +22,4 @@ modelo. **Fronteiras:** navegador e chat; chat e modelo; chat e serviço de cham
 - **Dados vão ao provedor do modelo.** Com modelo externo, a mensagem, o nome, a área e os chamados da
   pessoa saem da empresa. Em produção exige contrato de tratamento de dados (LGPD) ou modelo próprio.
 - **Bloqueio de conta por terceiro.** Quem souber o e-mail consegue travar a entrada por 15 minutos.
-- **Limites zeram ao reiniciar.** Ver o ADR 0004.
 - **Contas de demonstração com a mesma senha.** Só para avaliação, com dados simulados.

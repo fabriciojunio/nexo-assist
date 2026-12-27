@@ -7,7 +7,7 @@ export async function POST(): Promise<Response> {
   const jar = await cookies();
   const name = sessionCookie(app);
   const token = jar.get(name)?.value;
-  if (token) app.accounts.signOut(token);
+  if (token) await app.accounts.signOut(token);
   jar.delete(name);
   return Response.json({ ok: true });
 }

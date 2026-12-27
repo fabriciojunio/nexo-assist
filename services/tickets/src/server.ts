@@ -74,8 +74,8 @@ export function createTicketServer(dependencies: Dependencies): Server {
   }
 
   /** Chamado de outra pessoa responde igual a chamado inexistente, para não revelar que existe. */
-  function findFor(actor: Actor, id: string): Ticket {
-    const ticket = repository.find(id);
+  async function findFor(actor: Actor, id: string): Promise<Ticket> {
+    const ticket = await repository.find(id);
     if (!ticket || (!actor.isAnalyst && ticket.requesterId !== actor.id)) {
       throw new HttpError(404, 'ticket_not_found');
     }
@@ -95,39 +95,39 @@ export function createTicketServer(dependencies: Dependencies): Server {
       case 'GET tickets': {
         const requested = url.searchParams.get('requesterId');
         const requesterId = actor.isAnalyst && requested ? parse(requesterSchema, requested) : actor.id;
-        return { status: 200, body: repository.listByRequester(requesterId) };
+        return { status: 200, body: await repository.listByRequester(requesterId) };
       }
       case 'POST tickets': {
         const key = parse(idempotencyKeySchema, request.headers['idempotency-key']);
         const input = parse(newTicketSchema, await readJson(request));
-        return { status: 201, body: repository.create(input, actor.id, key, now()) };
+        return { status: 201, body: await repository.create(input, actor.id, key, now()) };
       }
       case 'GET ticket':
-        return { status: 200, body: findFor(actor, id) };
+        return { status: 200, body: await findFor(actor, id) };
       case 'POST ticket/notes': {
-        const ticket = findFor(actor, id);
+        const ticket = await findFor(actor, id);
         const { text } = parse(ticketNoteSchema, await readJson(request));
         if (!isOpen(ticket)) throw new HttpError(409, 'ticket_resolved');
-        return { status: 200, body: repository.change(ticket, {}, { at, author: actor.id, text }) };
+        return { status: 200, body: await repository.change(ticket, {}, { at, author: actor.id, text }) };
       }
       case 'POST ticket/reopen': {
-        const ticket = findFor(actor, id);
+        const ticket = await findFor(actor, id);
         const { text } = parse(ticketNoteSchema, await readJson(request));
         if (!canReopen(ticket, now())) throw new HttpError(409, 'reopen_window_closed');
         const changes = { status: 'open', resolvedAt: null } as const;
         return {
           status: 200,
-          body: repository.change(ticket, changes, { at, author: actor.id, text }),
+          body: await repository.change(ticket, changes, { at, author: actor.id, text }),
         };
       }
       case 'POST ticket/status': {
         if (!actor.isAnalyst) throw new HttpError(403, 'analyst_only');
-        const ticket = findFor(actor, id);
+        const ticket = await findFor(actor, id);
         const { status, assignee, text } = parse(statusChangeSchema, await readJson(request));
         const changes = { status, assignee, resolvedAt: status === 'resolved' ? at : null };
         return {
           status: 200,
-          body: repository.change(ticket, changes, { at, author: actor.id, text }),
+          body: await repository.change(ticket, changes, { at, author: actor.id, text }),
         };
       }
       default:

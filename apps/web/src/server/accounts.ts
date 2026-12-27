@@ -1,10 +1,9 @@
 import { createHash, randomBytes } from 'node:crypto';
-import type { DatabaseSync } from 'node:sqlite';
+import { RateLimiter, type Database } from '@nexo/database';
 import { z } from 'zod';
 import type { SessionUser } from '../shared/types.ts';
 import { AppError } from './errors.ts';
 import { hashPassword, verifyPassword } from './passwords.ts';
-import { RateLimiter } from './rate-limit.ts';
 
 const HOUR_MS = 60 * 60 * 1000;
 const SESSION_MS = 12 * HOUR_MS;
@@ -42,68 +41,69 @@ const digest = (token: string): string => createHash('sha256').update(SESSION_DO
 
 /** Contas e sessões. O banco guarda só o hash do token: quem lê o banco não consegue entrar. */
 export class Accounts {
-  private readonly database: DatabaseSync;
+  private readonly database: Database;
   private readonly now: () => Date;
-  private readonly failures = new RateLimiter({ max: 5, windowMs: 15 * 60 * 1000 });
+  private readonly failures: RateLimiter;
   private readonly decoyHash = hashPassword(randomBytes(16).toString('hex'));
 
-  constructor(database: DatabaseSync, now: () => Date = () => new Date()) {
+  constructor(database: Database, now: () => Date = () => new Date()) {
     this.database = database;
     this.now = now;
+    this.failures = new RateLimiter(database, { max: 5, windowMs: 15 * 60 * 1000, now });
   }
 
   async add(user: SessionUser, password: string): Promise<void> {
-    this.database
-      .prepare(
-        `INSERT INTO users (id, email, name, department, operating_system, role, password_hash)
-         VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET password_hash = excluded.password_hash`,
-      )
-      .run(
-        user.id,
-        user.email,
-        user.name,
-        user.department,
-        user.operatingSystem,
-        user.role,
-        await hashPassword(password),
-      );
+    await this.database.run(
+      `INSERT INTO users (id, email, name, department, operating_system, role, password_hash)
+       VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET password_hash = excluded.password_hash`,
+      user.id,
+      user.email,
+      user.name,
+      user.department,
+      user.operatingSystem,
+      user.role,
+      await hashPassword(password),
+    );
   }
 
   async signIn({ email, password, remember }: Credentials): Promise<{ token: string; expiresAt: Date }> {
-    const wait = this.failures.retryAfter(email);
+    const wait = await this.failures.retryAfter(email);
     if (wait > 0) throw new AppError(429, 'Muitas tentativas. Espere alguns minutos e tente de novo.', wait);
 
-    const row = this.database.prepare('SELECT * FROM users WHERE email = ?').get(email);
+    const row = await this.database.get('SELECT * FROM users WHERE email = ?', email);
     const user = row ? userRow.parse(row) : null;
     // Conta inexistente passa pelo mesmo cálculo, para o tempo de resposta não revelar quem tem conta.
     const matches = await verifyPassword(password, user?.password_hash ?? (await this.decoyHash));
     if (!user || !matches) {
-      this.failures.hit(email);
+      await this.failures.hit(email);
       throw new AppError(401, 'E-mail ou senha incorretos.');
     }
 
-    this.failures.clear(email);
+    await this.failures.clear(email);
     const token = randomBytes(32).toString('base64url');
     const expiresAt = new Date(this.now().getTime() + (remember ? REMEMBERED_MS : SESSION_MS));
-    this.database.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(this.now().toISOString());
-    this.database
-      .prepare('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)')
-      .run(digest(token), user.id, expiresAt.toISOString());
+    await this.database.run('DELETE FROM sessions WHERE expires_at <= ?', this.now().toISOString());
+    await this.database.run(
+      'INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)',
+      digest(token),
+      user.id,
+      expiresAt.toISOString(),
+    );
     return { token, expiresAt };
   }
 
-  userOf(token: string | undefined): SessionUser | null {
+  async userOf(token: string | undefined): Promise<SessionUser | null> {
     if (!token) return null;
-    const row = this.database
-      .prepare(
-        `SELECT users.* FROM sessions JOIN users ON users.id = sessions.user_id
-         WHERE token_hash = ? AND expires_at > ?`,
-      )
-      .get(digest(token), this.now().toISOString());
+    const row = await this.database.get(
+      `SELECT users.* FROM sessions JOIN users ON users.id = sessions.user_id
+       WHERE token_hash = ? AND expires_at > ?`,
+      digest(token),
+      this.now().toISOString(),
+    );
     return row ? toUser(userRow.parse(row)) : null;
   }
 
-  signOut(token: string): void {
-    this.database.prepare('DELETE FROM sessions WHERE token_hash = ?').run(digest(token));
+  async signOut(token: string): Promise<void> {
+    await this.database.run('DELETE FROM sessions WHERE token_hash = ?', digest(token));
   }
 }
