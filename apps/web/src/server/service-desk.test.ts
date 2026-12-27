@@ -180,6 +180,18 @@ describe('transferência e console', () => {
     expect(handoff).toMatchObject({ reason: 'overdue', team: 'Suporte N2', ticketId: 'INC-20311' });
   });
 
+  it('descarta a resposta do agent quando um analista assume no meio', async () => {
+    const service = desk();
+    const { id } = store.open('ana');
+    let assumed: Promise<void> | undefined;
+    const view = await service.send(as('ana'), 'Como está meu chamado?', () => {
+      assumed ??= service.assume(as('rafael'), id);
+    });
+    await assumed;
+    expect(view.state).toBe('with_analyst');
+    expect(view.messages.some(({ role }) => role === 'agent')).toBe(false);
+  });
+
   it('impede dois analistas na mesma conversa e resposta de quem não assumiu', async () => {
     const service = desk();
     const { id } = await say(service, 'Quero falar com um atendente');
