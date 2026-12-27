@@ -13,16 +13,15 @@ type Options = {
   /** Zero escolhe uma porta livre. */
   port: number;
   instability: Instability;
-  resetHours?: number;
   logger: Logger;
 };
 
 /** Sobe o serviço de chamados. Roda no próprio processo ou dentro do chat, sempre atrás de HTTP. */
-export async function startTickets({ location, serviceToken, host, port, instability, resetHours, logger }: Options) {
+export async function startTickets({ location, serviceToken, host, port, instability, logger }: Options) {
   const database = await openDatabase(location, TICKETS_SCHEMA);
   const repository = new TicketRepository(database);
-  const now = new Date();
-  if (await claimSeed(database, 'tickets', now, resetHours)) await repository.reset(seedTickets(now));
+  const reset = () => repository.reset(seedTickets(new Date()));
+  if (await claimSeed(database, 'tickets', new Date())) await reset();
 
   const server = createTicketServer({ repository, serviceToken, isDown: createInstability(instability), logger });
   await new Promise<void>((resolve) => server.listen(port, host, resolve));
@@ -31,6 +30,8 @@ export async function startTickets({ location, serviceToken, host, port, instabi
 
   return {
     url: `http://${host}:${actualPort}`,
+    /** Volta aos chamados de demonstração. */
+    reset,
     async stop(): Promise<void> {
       await new Promise((resolve) => server.close(resolve));
       await database.close();

@@ -16,8 +16,8 @@ const schema = z
     TICKETS_EMBEDDED: z.stringbool().default(false),
     TICKETS_URL: z.url().default('http://127.0.0.1:4000'),
     TICKETS_SERVICE_TOKEN: optional(secret),
-    /** De quantas em quantas horas a demonstração recomeça do zero. Zero nunca apaga. */
-    DEMO_RESET_HOURS: z.coerce.number().int().min(0).default(0),
+    /** Minutos sem uso até a demonstração voltar aos dados iniciais. Zero nunca apaga. */
+    DEMO_RESET_MINUTES: z.coerce.number().int().min(0).default(0),
     METRICS_TOKEN: optional(secret),
     /** Pública, está no README: só abre contas inventadas. */
     DEMO_PASSWORD: z.string().min(10).default('demonstracao-nexo'),

@@ -9,8 +9,8 @@ O fluxo é `homologação` → pull request → `produção`. A branch `produç�
 esteira verde.
 
 Os dois ambientes usam o modelo simulado, sem chave de provedor, e só dados simulados. O serviço de chamados roda
-embutido (`TICKETS_EMBEDDED=true`) e a demonstração recomeça quando o sistema volta a ser usado depois de 12 horas
-(`DEMO_RESET_HOURS=12`).
+embutido (`TICKETS_EMBEDDED=true`), e os dados iniciais voltam quando alguém entra depois de 30 minutos sem uso
+(`DEMO_RESET_MINUTES=30`).
 
 Para voltar uma versão, promova a publicação anterior na Vercel. As tabelas só ganham colunas novas, então a versão
 anterior continua funcionando com o banco atual.

@@ -9,6 +9,7 @@ export async function POST(request: Request): Promise<Response> {
   try {
     const credentials = await readBody(request, credentialsSchema);
     const { token, expiresAt } = await app.accounts.signIn(credentials);
+    await app.restartDemoIfIdle();
     (await cookies()).set(sessionCookie(app), token, {
       httpOnly: true,
       sameSite: 'strict',

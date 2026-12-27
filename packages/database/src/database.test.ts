@@ -4,6 +4,7 @@ import { numbered } from './postgres.ts';
 
 const SCHEMA = `CREATE TABLE IF NOT EXISTS notes (id SERIAL PRIMARY KEY, text TEXT);
   ${RateLimiter.schema} ${SEEDS_SCHEMA}`;
+const HOUR = 3_600_000;
 const at = (hour: number) => new Date(Date.UTC(2026, 11, 27, hour));
 
 /** Com TEST_DATABASE_URL a mesma bateria roda no PostgreSQL, como na esteira. */
@@ -39,10 +40,10 @@ describe(process.env.TEST_DATABASE_URL ? 'postgres' : 'sqlite', () => {
   });
 
   it('entrega a carga inicial a um só, e de novo só depois do prazo', async () => {
-    const claims = await Promise.all([1, 2, 3].map(() => claimSeed(database, 'a', at(0), 12)));
+    const claims = await Promise.all([1, 2, 3].map(() => claimSeed(database, 'a', at(0), 12 * HOUR)));
     expect(claims.filter(Boolean)).toHaveLength(1);
-    expect(await claimSeed(database, 'a', at(11), 12)).toBe(false);
-    expect(await claimSeed(database, 'a', at(13), 12)).toBe(true);
+    expect(await claimSeed(database, 'a', at(11), 12 * HOUR)).toBe(false);
+    expect(await claimSeed(database, 'a', at(13), 12 * HOUR)).toBe(true);
     expect(await claimSeed(database, 'a', at(23))).toBe(false);
   });
 });
