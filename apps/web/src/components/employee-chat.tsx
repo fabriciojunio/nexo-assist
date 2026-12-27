@@ -116,7 +116,7 @@ export function EmployeeChat({ user, initial }: Props) {
         </div>
         <div className="mx-auto w-full max-w-[840px] px-4 pb-4">
           {error && <Notice>{error}</Notice>}
-          <Composer key={conversation.id} isBusy={isBusy} isDisabled={isFull} onSend={send} />
+          <Composer isBusy={isBusy} isDisabled={isFull} onSend={send} />
           <div className="text-muted mt-2 flex justify-between text-xs">
             {messages.length > 0 && state === 'agent' ? (
               <button
