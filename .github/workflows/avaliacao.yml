@@ -1,7 +1,7 @@
 name: Avaliação com modelo real
 
 # Roda um modelo aberto no próprio executor do GitHub: sem chave e sem custo. É lento (CPU), por
-# isso só dispara à mão ou quando muda algo que influencia a decisão.
+# isso só dispara à mão ou quando muda algo que influencia a decisão do agent.
 on:
   workflow_dispatch:
     inputs:
