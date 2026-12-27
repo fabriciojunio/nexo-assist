@@ -190,7 +190,8 @@ export class ConversationStore {
          FROM conversations
          JOIN users AS employees ON employees.id = conversations.employee_id
          LEFT JOIN users AS analysts ON analysts.id = conversations.analyst_id
-         JOIN messages AS last ON last.id = (SELECT MAX(id) FROM messages WHERE conversation_id = conversations.id)
+         JOIN messages AS last ON last.id = (
+           SELECT MAX(id) FROM messages WHERE conversation_id = conversations.id AND role <> 'system')
          ORDER BY conversations.updated_at DESC LIMIT ?`,
       )
       .all(limit) as unknown as SummaryRow[];

@@ -167,8 +167,11 @@ export class ServiceDesk {
     this.deps.store.markSeen(id);
   }
 
+  /** Vale também antes de assumir: às vezes basta ler a conversa para ver que o agent resolve. */
   giveBack({ user }: Context, id: string): void {
-    this.move(this.requireMine(user, id), 'agent', `${user.name} devolveu a conversa ao agent`, null);
+    const conversation = this.require(id);
+    const target = conversation.state === 'waiting_analyst' ? conversation : this.requireMine(user, id);
+    this.move(target, 'agent', `${user.name} devolveu a conversa ao agent`, null);
   }
 
   close({ user }: Context, id: string): void {
@@ -234,20 +237,19 @@ export class ServiceDesk {
     if (handoff) this.transfer(conversation, handoff);
   }
 
+  /** O pedido leva junto o chamado que estava na tela. Se ele venceu, vai direto ao N2 (Anexo A). */
   private transferByRequest(conversation: Conversation): void {
     const { store } = this.deps;
-    const said = store.messages(conversation.id).filter(({ role }) => role === 'employee');
-    const summary = said
-      .slice(-4, -1)
-      .map(({ text }) => text)
-      .join(' · ');
-    const handoff = buildHandoff(
-      { reason: 'user_request', summary: summary || 'Pediu uma pessoa sem contar o problema.' },
-      this.now(),
-    );
+    const messages = store.messages(conversation.id);
+    const card = messages.flatMap(({ cards }) => cards).findLast(({ kind }) => kind === 'ticket');
+    const ticket = card?.kind === 'ticket' ? card.ticket : null;
+    const said = messages.filter(({ role }) => role === 'employee').map(({ text }) => text);
+    const summary = said.slice(-4, -1).join(' · ') || 'Pediu uma pessoa sem contar o problema.';
+    const reason = ticket?.overdue ? 'overdue' : 'user_request';
+    const handoff = buildHandoff({ reason, summary, ticketId: ticket?.id }, this.now());
     const step: Step = {
       label: 'chamou um analista',
-      reason: 'O funcionário pediu uma pessoa.',
+      reason: ticket?.overdue ? `Você pediu uma pessoa, e o ${ticket.id} passou do prazo.` : 'Você pediu uma pessoa.',
       result: `Encaminhado para ${handoff.team}.`,
       status: 'ok',
       ms: 0,

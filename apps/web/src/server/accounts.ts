@@ -36,7 +36,9 @@ const toUser = (row: z.infer<typeof userRow>): SessionUser => ({
   role: row.role,
 });
 
-const digest = (token: string): string => createHash('sha256').update(token).digest('hex');
+/** Separa o hash de sessão de qualquer outro SHA-256 do sistema. */
+const SESSION_DOMAIN = 'e3650d125b6af0a8ff5724052eccccc4f54f7ed2cef9439f703bced4d4b0fc2d';
+const digest = (token: string): string => createHash('sha256').update(SESSION_DOMAIN).update(token).digest('hex');
 
 /** Contas e sessões. O banco guarda só o hash do token: quem lê o banco não consegue entrar. */
 export class Accounts {

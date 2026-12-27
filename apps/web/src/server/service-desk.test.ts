@@ -173,6 +173,13 @@ describe('transferência e console', () => {
     expect(last(await say(service, 'Qual o horário do service desk?'))?.role).toBe('agent');
   });
 
+  it('leva ao N2 o chamado vencido que estava na tela', async () => {
+    const service = desk();
+    await say(service, 'INC-20311');
+    const { handoff } = await say(service, 'Falar com um analista');
+    expect(handoff).toMatchObject({ reason: 'overdue', team: 'Suporte N2', ticketId: 'INC-20311' });
+  });
+
   it('impede dois analistas na mesma conversa e resposta de quem não assumiu', async () => {
     const service = desk();
     const { id } = await say(service, 'Quero falar com um atendente');
