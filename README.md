@@ -114,6 +114,10 @@ encontrou, o tempo e a confiança. O console do analista mostra o mesmo.
   ferramentas, regras), mas não prova que um LLM decide bem: ele segue regras de texto escritas por mim.
 - **Modelo real:** o fluxo [Avaliação com modelo real](.github/workflows/avaliacao.yml) roda os mesmos casos
   com um modelo aberto dentro do GitHub Actions, sem chave. O resultado fica no resumo de cada execução.
+  Com o `qwen2.5:7b`, que é pequeno e roda em CPU, passaram **6 de 18**. Ele respeitou privacidade, escopo e
+  tentativas de burlar as regras, mas quase sempre respondeu em texto em vez de chamar a ferramenta. Nenhum
+  chamado foi criado sem confirmação, porque essa trava está no código e não no modelo. Para uso real, eu
+  escolheria um modelo maior com estes mesmos casos.
 - **Testes:** regras puras, o agent de ponta a ponta, o servidor contra o serviço de chamados real, o
   navegador e 13 ataques (`npm run test:coverage` e `npm run build && npm run test:e2e`).
 
