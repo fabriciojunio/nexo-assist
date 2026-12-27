@@ -1,0 +1,14 @@
+{
+  "name": "@nexo/tickets",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/main.ts"
+  },
+  "dependencies": {
+    "@nexo/core": "0.1.0",
+    "zod": "4.6.7",
+    "@nexo/telemetry": "0.1.0"
+  }
+}

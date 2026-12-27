@@ -1,0 +1,14 @@
+{
+  "name": "@nexo/agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@mastra/core": "1.91.0",
+    "@nexo/core": "0.1.0",
+    "zod": "4.6.7"
+  }
+}
