@@ -20,6 +20,18 @@ export const PEOPLE: SessionUser[] = [
     .replace(' ', '.')}@nexo.com.br`,
 }));
 
+const HINTS: Record<string, string> = {
+  ana: 'Funcionária, Windows 11',
+  bruno: 'Funcionário, Windows 10',
+  rafael: 'Analista do suporte',
+};
+
+/** Contas que a tela de entrada oferece quando `DEMO_ACCESS` está ligado. */
+export const demoAccess = (password: string) => ({
+  password,
+  accounts: PEOPLE.flatMap(({ id, email, name }) => (HINTS[id] ? [{ email, name, hint: HINTS[id] }] : [])),
+});
+
 export async function seedPeople(accounts: Accounts, password: string): Promise<void> {
   for (const person of PEOPLE) await accounts.add(person, password);
 }

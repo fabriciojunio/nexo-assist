@@ -21,6 +21,8 @@ const schema = z
     METRICS_TOKEN: optional(secret),
     /** Pública, está no README: só abre contas inventadas. */
     DEMO_PASSWORD: z.string().min(10).default('demonstracao-nexo'),
+    /** Mostra na entrada os botões que abrem as contas de demonstração. */
+    DEMO_ACCESS: z.stringbool().default(false),
     AGENT_MODEL: z.string().default(SIMULATED),
     AGENT_BASE_URL: optional(z.url()),
     AGENT_API_KEY: optional(z.string()),
