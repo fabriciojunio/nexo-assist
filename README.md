@@ -6,6 +6,13 @@ mostra o que foi feito e por quê. **Dados simulados.**
 
 ![Rascunho de chamado no chat, com as ações do agent e o motivo de cada uma](docs/telas/chat-rascunho.png)
 
+## Ver funcionando
+
+**[nexo-assist-demo.vercel.app](https://nexo-assist-demo.vercel.app)**, com as contas da tabela abaixo. A
+demonstração é compartilhada e volta aos dados iniciais depois de 12 horas. Ela usa o modelo simulado, então
+não há chave de provedor nem custo para proteger. Há limite por minuto, por sessão e por dia. Os dois ambientes
+estão descritos em [AMBIENTES.md](AMBIENTES.md).
+
 ## Como rodar
 
 Precisa só do Node 22.18 ou mais novo.
