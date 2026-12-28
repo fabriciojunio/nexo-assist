@@ -1,9 +1,12 @@
+import Link from 'next/link';
 import { EmployeeShell } from '../../components/employee-shell.tsx';
 import { Avatar } from '../../components/ui.tsx';
 import { requirePageUser } from '../../server/http.ts';
+import { runtime } from '../../server/runtime.ts';
 
 export default async function ProfilePage() {
   const user = await requirePageUser('employee');
+  const { company } = await runtime();
   const fields = [
     ['Nome', user.name],
     ['E-mail corporativo', user.email],
@@ -32,6 +35,11 @@ export default async function ProfilePage() {
           O assistente usa a área e o computador para dar a orientação certa. Algo errado? Peça a correção no
           atendimento.
         </p>
+        {!company.isDemo && (
+          <Link href="/senha" className="text-primary-text mt-4 inline-block text-sm font-semibold">
+            Trocar senha
+          </Link>
+        )}
       </main>
     </EmployeeShell>
   );

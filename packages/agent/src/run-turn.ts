@@ -1,6 +1,6 @@
 import { Agent } from '@mastra/core/agent';
 import type { MastraModelConfig } from '@mastra/core/llm';
-import { employeeContext, INSTRUCTIONS, toModelMessages } from './instructions.ts';
+import { employeeContext, instructionsFor, toModelMessages } from './instructions.ts';
 import { createServiceDeskTools } from './tools.ts';
 import { TurnContext, type TurnDependencies } from './turn-context.ts';
 import type { Card, Handoff, HistoryMessage, Step } from './types.ts';
@@ -22,18 +22,20 @@ export class ModelUnavailableError extends Error {
 }
 
 export type TurnInput = TurnDependencies & {
+  /** Nome da empresa atendida, como aparece para o funcionário. */
+  company: string;
   model: MastraModelConfig;
   history: HistoryMessage[];
   signal?: AbortSignal | undefined;
 };
 
 /** Um turno: o modelo escolhe as ferramentas, as regras rodam no código e os eventos saem na hora. */
-export async function runTurn({ model, history, signal, ...dependencies }: TurnInput): Promise<TurnResult> {
+export async function runTurn({ company, model, history, signal, ...dependencies }: TurnInput): Promise<TurnResult> {
   const turn = new TurnContext(dependencies);
   const agent = new Agent({
     id: 'nexo-assist',
     name: 'Nexo Assist',
-    instructions: INSTRUCTIONS,
+    instructions: instructionsFor(company),
     model,
     tools: createServiceDeskTools(turn),
   });

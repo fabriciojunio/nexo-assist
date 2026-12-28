@@ -2,7 +2,7 @@ import { openPostgres } from './postgres.ts';
 import { openSqlite } from './sqlite.ts';
 
 export { RateLimiter } from './rate-limit.ts';
-export { claimSeed, SEEDS_SCHEMA } from './seed.ts';
+export { claimSeed, reservePurpose, SEEDS_SCHEMA } from './seed.ts';
 
 export type Value = string | number | null;
 

@@ -61,6 +61,7 @@ function conversation(options: { tickets?: Ticket[]; offline?: boolean; employee
   const say = async (text: string): Promise<TurnResult> => {
     history.push({ role: 'employee', text, cards: [] });
     const result = await runTurn({
+      company: 'Nexo',
       model: resolveModel({ name: 'simulado' }),
       history,
       employee,
@@ -220,6 +221,7 @@ describe('modelo', () => {
   it('transforma falha do provedor em erro conhecido', async () => {
     const broken = resolveModel({ name: 'ollama/qualquer', url: 'http://127.0.0.1:9/v1', apiKey: 'local' });
     const run = runTurn({
+      company: 'Nexo',
       model: broken,
       history: [{ role: 'employee', text: 'oi', cards: [] }],
       employee: ANA,

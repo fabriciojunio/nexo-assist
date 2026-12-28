@@ -14,14 +14,14 @@ const FACTS = [
 export default async function LoginPage() {
   const user = await sessionUser();
   if (user) redirect(user.role === 'analyst' ? '/console' : '/');
-  const { env } = await runtime();
+  const { env, company } = await runtime();
   return (
     <main className="grid min-h-dvh lg:grid-cols-[1fr_640px]">
       <section className="bg-inverse text-on-inverse hidden flex-col justify-between p-14 lg:flex">
         <div className="flex items-center gap-3">
           <Logo />
           <span className="font-semibold">Nexo Assist</span>
-          <span className="text-on-inverse-muted text-sm">Service desk de TI da Nexo</span>
+          <span className="text-on-inverse-muted text-sm">Service desk de TI da {company.name}</span>
         </div>
         <div className="max-w-xl">
           <h1 className="font-serif text-[56px] leading-none tracking-tight">
@@ -54,17 +54,25 @@ export default async function LoginPage() {
       </section>
       <section className="flex flex-col p-6 sm:p-12">
         <p className="text-muted self-end text-sm">
-          Problema para entrar? <span className="text-primary-text font-semibold">Ligue no ramal 4000</span>
+          Problema para entrar? <span className="text-primary-text font-semibold">{company.supportContact}</span>
         </p>
         <div className="mx-auto flex w-full max-w-[380px] flex-1 flex-col justify-center py-10">
           <Logo className="mb-6 size-8 lg:hidden" />
           <h2 className="font-serif text-[40px] leading-[1.1] tracking-[-0.8px]">Entrar</h2>
-          <p className="text-muted mt-2">Use seu e-mail corporativo e a senha da rede Nexo.</p>
-          <LoginForm demo={env.DEMO_ACCESS ? demoAccess(env.DEMO_PASSWORD) : null} />
+          <p className="text-muted mt-2">
+            {company.isDemo
+              ? 'Use seu e-mail corporativo e a senha da rede Nexo.'
+              : 'Use seu e-mail corporativo e sua senha.'}
+          </p>
+          <LoginForm
+            emailExample={company.emailExample}
+            supportContact={company.supportContact}
+            demo={env.DEMO_ACCESS ? demoAccess(env.DEMO_PASSWORD) : null}
+          />
         </div>
         <footer className="text-muted flex justify-between text-xs">
-          <span>© 2026 Nexo · Service desk de TI</span>
-          <span>Dados simulados</span>
+          <span>{company.name} · Service desk de TI</span>
+          {company.isDemo && <span>Dados simulados</span>}
         </footer>
       </section>
     </main>

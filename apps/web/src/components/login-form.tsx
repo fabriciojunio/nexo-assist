@@ -11,7 +11,9 @@ const FIELD =
 type Credentials = { email: string; password: string; remember: boolean };
 export type DemoAccess = { password: string; accounts: { email: string; name: string; hint: string }[] };
 
-export function LoginForm({ demo }: { demo: DemoAccess | null }) {
+type Props = { emailExample: string; supportContact: string; demo: DemoAccess | null };
+
+export function LoginForm({ emailExample, supportContact, demo }: Props) {
   const [isVisible, setIsVisible] = useState(false);
   const [isForgotten, setIsForgotten] = useState(false);
   const [isSending, setIsSending] = useState(false);
@@ -56,7 +58,7 @@ export function LoginForm({ demo }: { demo: DemoAccess | null }) {
             autoComplete="username"
             required
             maxLength={120}
-            placeholder="nome.sobrenome@nexo.com.br"
+            placeholder={emailExample}
             className="min-w-0 flex-1 font-normal outline-none"
           />
         </span>
@@ -99,7 +101,7 @@ export function LoginForm({ demo }: { demo: DemoAccess | null }) {
         </span>
         {isForgotten && (
           <p role="status" className="text-muted">
-            É a mesma senha da rede. Para trocar, ligue no ramal 4000.
+            {supportContact} para receber uma senha nova.
           </p>
         )}
       </div>

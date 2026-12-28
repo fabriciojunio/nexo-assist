@@ -1,4 +1,4 @@
-/** Central de ajuda (dados simulados). `appliesTo` vazio vale para qualquer sistema. */
+/** Artigo da central de ajuda. `appliesTo` vazio vale para qualquer sistema. */
 export type Article = {
   id: string;
   title: string;
@@ -7,7 +7,8 @@ export type Article = {
   appliesTo: string[];
 };
 
-export const ARTICLES: Article[] = [
+/** Central de ajuda da demonstração. Dados simulados. */
+export const DEMO_ARTICLES: Article[] = [
   {
     id: 'KB-101',
     title: 'VPN com erro 809',

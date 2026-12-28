@@ -10,6 +10,8 @@ const schema = z
   .object({
     APP_URL: z.url().default('http://localhost:3000'),
     WEB_DB: z.string().default('./data/nexo.db'),
+    /** Arquivo com os dados da empresa. Sem ele, a instalação é a demonstração. */
+    COMPANY_FILE: optional(z.string()),
     /** Endereço do PostgreSQL. Sem ele, os dados ficam nos arquivos SQLite. */
     DATABASE_URL: optional(z.string()),
     /** Sobe o serviço de chamados dentro deste processo, para hospedagem que só aceita um. */
@@ -29,6 +31,15 @@ const schema = z
     /** Teto de turnos por dia em toda a instalação: limita o gasto com o modelo. */
     AGENT_DAILY_TURNS: z.coerce.number().int().positive().default(500),
     LOG_LEVEL: z.string().optional(),
+  })
+  .superRefine((env, context) => {
+    if (!env.COMPANY_FILE) return;
+    // Conta de senha pública e limpeza automática nunca convivem com dado de verdade.
+    const reject = (name: string, message: string) => {
+      context.addIssue({ code: 'custom', path: [name], message });
+    };
+    if (env.DEMO_ACCESS) reject('DEMO_ACCESS', 'use "false" com COMPANY_FILE');
+    if (env.DEMO_RESET_MINUTES > 0) reject('DEMO_RESET_MINUTES', 'use 0 com COMPANY_FILE');
   })
   .transform((env, context) => {
     // Com o serviço embutido, o segredo não sai do processo: um novo a cada partida basta.

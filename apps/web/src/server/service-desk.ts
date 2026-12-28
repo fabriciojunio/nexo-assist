@@ -42,6 +42,7 @@ const TICKETS_DOWN =
   'O sistema de chamados está fora do ar. Seu rascunho está salvo: tente de novo em alguns instantes.';
 
 type Dependencies = {
+  company: string;
   database: Database;
   store: ConversationStore;
   tickets: TicketsClient;
@@ -222,12 +223,13 @@ export class ServiceDesk {
   }
 
   private async think(context: Context, conversation: Conversation, emit: Emit): Promise<TurnResult> {
-    const { store, tickets, helpCenter, model, dailyTurns } = this.deps;
+    const { company, store, tickets, helpCenter, model, dailyTurns } = this.deps;
     if ((await store.agentReplies(new Date(this.now().getTime() - DAY_MS))) >= dailyTurns) {
       throw new ModelUnavailableError('Teto diário de turnos atingido');
     }
     const call = this.call(context);
     return runTurn({
+      company,
       model,
       history: toHistory(await store.messages(conversation.id)),
       employee: context.user,

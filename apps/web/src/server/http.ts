@@ -50,7 +50,7 @@ type RouteContext<P> = { params: Promise<P> };
 
 /** Toda rota com dado passa por aqui: sessão, papel, erro previsto e registro no log. */
 export function route<P = Record<string, never>>(
-  role: SessionUser['role'],
+  role: SessionUser['role'] | 'any',
   handle: (input: Input<P>) => unknown,
 ): (request: Request, context: RouteContext<P>) => Promise<Response> {
   return async (request, context) => {
@@ -59,7 +59,7 @@ export function route<P = Record<string, never>>(
     try {
       const user = await sessionUser();
       if (!user) throw new AppError(401, 'Sua sessão expirou. Entre de novo.');
-      if (user.role !== role) throw new AppError(403, 'Você não tem acesso a esta área.');
+      if (role !== 'any' && user.role !== role) throw new AppError(403, 'Você não tem acesso a esta área.');
       const params = await context.params;
       const result = await handle({ app, user, correlationId: id, params, request });
       return result instanceof Response ? result : Response.json(result ?? { ok: true });

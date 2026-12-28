@@ -17,6 +17,8 @@ const env = {
   NEXT_TELEMETRY_DISABLED: '1',
   TICKETS_DB: process.env.TICKETS_DB ?? resolve(data, 'tickets.db'),
   WEB_DB: process.env.WEB_DB ?? resolve(data, 'nexo.db'),
+  // Cada processo roda na própria pasta, então o caminho relativo é resolvido aqui.
+  COMPANY_FILE: process.env.COMPANY_FILE ? resolve(process.env.COMPANY_FILE) : '',
 };
 const port = process.env.PORT ?? '3000';
 const next = resolve('node_modules/next/dist/bin/next');

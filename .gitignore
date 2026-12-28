@@ -24,6 +24,10 @@ target/
 bin/
 obj/
 
+# Dados da empresa que instalou: só o modelo vai para o repositório
+/empresa/*
+!/empresa/exemplo.json
+
 # Dados brutos (versionar só amostras pequenas)
 data/raw/
 
