@@ -15,6 +15,8 @@ modelo. **Fronteiras:** navegador e chat; chat e modelo; chat e serviço de cham
 | Segredo ou texto da conversa no log (I)    | Campos sensíveis ocultos por nome. Erro genérico na tela                                | Testes       |
 | Gastar o orçamento do modelo (D)           | Limites por minuto, sessão e dia. Teto de chamadas e tokens por turno                   | Testes       |
 | Funcionário virar analista (E)             | Papel conferido em cada rota e página                                                   | PT-02        |
+| Conta pública em dado de verdade (S, I)    | `COMPANY_FILE` recusa os recursos de demonstração, e o banco recusa trocar de uso       | Testes       |
+| Senha provisória vazar (S)                 | Aparece uma vez para o administrador, e a troca encerra as outras sessões               | Testes       |
 | Falar direto com o serviço de chamados (E) | Token entre serviços, porta só local e rede interna no Docker                           | PT-12        |
 
 ## Riscos aceitos

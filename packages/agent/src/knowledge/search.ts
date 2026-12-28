@@ -1,5 +1,5 @@
 import { terms } from '@nexo/core';
-import { ARTICLES, type Article } from './articles.ts';
+import { DEMO_ARTICLES, type Article } from './articles.ts';
 
 export type ArticleMatch = {
   id: string;
@@ -30,7 +30,7 @@ function buildIndex(articles: Article[]) {
 
 export type HelpCenter = { search: (query: string, operatingSystem: string) => ArticleMatch[] };
 
-export function createHelpCenter(articles: Article[] = ARTICLES): HelpCenter {
+export function createHelpCenter(articles: Article[] = DEMO_ARTICLES): HelpCenter {
   const { entries, weight } = buildIndex(articles);
   return {
     search(query, operatingSystem) {

@@ -57,6 +57,7 @@ function desk(options: { model?: string; dailyTurns?: number } = {}): ServiceDes
   const { model = 'simulado', dailyTurns = 100 } = options;
   const metrics = createMetrics();
   return new ServiceDesk({
+    company: 'Nexo',
     database,
     store,
     metrics,

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { claimSeed, openDatabase, RateLimiter, SEEDS_SCHEMA, type Database } from './index.ts';
+import { claimSeed, openDatabase, RateLimiter, reservePurpose, SEEDS_SCHEMA, type Database } from './index.ts';
 import { numbered } from './postgres.ts';
 
 const SCHEMA = `CREATE TABLE IF NOT EXISTS notes (id SERIAL PRIMARY KEY, text TEXT);
@@ -33,6 +33,18 @@ describe(process.env.TEST_DATABASE_URL ? 'postgres' : 'sqlite', () => {
     const attack = "x'; DROP TABLE notes; --";
     await database.run('INSERT INTO notes (text) VALUES (?)', attack);
     expect(await database.get('SELECT text FROM notes WHERE text = ?', attack)).toEqual({ text: attack });
+  });
+
+  it('separa o banco da empresa do banco da demonstração', async () => {
+    await claimSeed(database, 'chat', at(1));
+    await expect(reservePurpose(database, false, at(2))).rejects.toThrow('dados de demonstração');
+    await reservePurpose(database, true, at(2));
+
+    await database.run('DELETE FROM seeds');
+    await reservePurpose(database, false, at(3));
+    await reservePurpose(database, false, at(4));
+    await expect(reservePurpose(database, true, at(5))).rejects.toThrow('é de uma empresa');
+    await database.run('DELETE FROM seeds');
   });
 
   it('recusa comando inválido como promessa', async () => {

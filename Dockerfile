@@ -35,6 +35,7 @@ CMD ["node", "src/main.ts"]
 FROM runtime AS web
 COPY --from=build /app/services services
 COPY --from=build --chown=node:node /app/apps/web apps/web
+COPY --from=build /app/scripts/contas.ts scripts/
 ENV WEB_DB=/data/nexo.db
 WORKDIR /app/apps/web
 EXPOSE 3000

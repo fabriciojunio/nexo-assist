@@ -18,3 +18,21 @@ export async function claimSeed(database: Database, name: string, now: Date, max
   );
   return changed === 1;
 }
+
+const COMPANY = 'company';
+
+/**
+ * Um banco serve à demonstração ou a uma empresa, nunca às duas. Sem esta trava, uma variável apagada
+ * criaria contas de senha pública no banco da empresa e apagaria os chamados dela.
+ */
+export async function reservePurpose(database: Database, isDemo: boolean, now: Date): Promise<void> {
+  const names = (await database.all<{ name: string }>('SELECT name FROM seeds')).map(({ name }) => name);
+  if (isDemo && names.includes(COMPANY)) {
+    throw new Error('Este banco é de uma empresa. Informe COMPANY_FILE ou use outro banco para a demonstração.');
+  }
+  if (isDemo) return;
+  if (names.some((name) => name !== COMPANY)) {
+    throw new Error('Este banco tem dados de demonstração. Use um banco novo para a empresa.');
+  }
+  await claimSeed(database, COMPANY, now);
+}

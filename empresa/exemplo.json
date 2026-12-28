@@ -1,0 +1,21 @@
+{
+  "name": "Empresa Exemplo",
+  "emailExample": "nome.sobrenome@empresa.example",
+  "supportContact": "Fale com o suporte pelo ramal 1000",
+  "articles": [
+    {
+      "id": "KB-001",
+      "title": "Trocar a senha da rede",
+      "keywords": "senha trocar esqueci expirou login",
+      "body": "Abra o portal de senhas, confirme pelo aplicativo autenticador e crie uma senha nova. A troca vale na hora.",
+      "appliesTo": []
+    },
+    {
+      "id": "KB-002",
+      "title": "VPN não conecta no Windows 11",
+      "keywords": "vpn conectar rede remoto",
+      "body": "Feche o cliente de VPN, reinicie o computador e tente de novo. Se continuar, abra um chamado com o código do erro.",
+      "appliesTo": ["Windows 11"]
+    }
+  ]
+}

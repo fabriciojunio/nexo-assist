@@ -2,7 +2,8 @@
 
 import type { TicketView } from '@nexo/agent';
 import { CATEGORY_LABEL, isOpen, PRIORITY_LABEL } from '@nexo/core';
-import { ArrowLeftRight, Bot, Hand, Headset, MessageCircle, Search, Send } from 'lucide-react';
+import { ArrowLeftRight, Bot, Hand, Headset, KeyRound, MessageCircle, Search, Send } from 'lucide-react';
+import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   MAX_MESSAGE_LENGTH,
@@ -41,9 +42,9 @@ const FILTERS: Filter[] = [
   },
 ];
 
-type Props = { user: SessionUser; initial: ConversationSummary[] };
+type Props = { canChangePassword: boolean; user: SessionUser; initial: ConversationSummary[] };
 
-export function AnalystConsole({ user, initial }: Props) {
+export function AnalystConsole({ user, initial, canChangePassword }: Props) {
   const [items, setItems] = useState(initial);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [opened, setOpened] = useState<ConsoleConversation | null>(null);
@@ -105,6 +106,12 @@ export function AnalystConsole({ user, initial }: Props) {
           </span>
         </div>
         <div className="flex items-center gap-4 lg:flex-col">
+          {canChangePassword && (
+            <Link href="/senha" title="Trocar senha" className="text-soft hover:text-text">
+              <KeyRound aria-hidden className="size-4" />
+              <span className="sr-only">Trocar senha</span>
+            </Link>
+          )}
           <SignOut iconOnly />
           <Avatar name={user.name} />
         </div>

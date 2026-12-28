@@ -41,7 +41,7 @@ export function isTrustedOrigin(method: string, headers: Headers, appOrigin: str
 export const sessionCookieName = (appUrl: string): string =>
   appUrl.startsWith('https:') ? '__Host-nexo_session' : 'nexo_session';
 
-const PAGES = ['/', '/console', '/perfil'];
+const PAGES = ['/', '/console', '/perfil', '/senha'];
 
 /** Página pedida sem cookie nenhum nem chega a ser montada. Cookie falso é recusado adiante, na sessão. */
 export const needsLogin = (path: string, hasCookie: boolean): boolean => !hasCookie && PAGES.includes(path);

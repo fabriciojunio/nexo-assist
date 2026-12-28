@@ -30,6 +30,7 @@ async function play({ employee: id = 'ana', messages }: Case): Promise<Outcome> 
     history.push({ role: 'employee', text, cards: [] });
     const drafts: DraftPayload[] = [];
     const result = await runTurn({
+      company: 'Nexo',
       model,
       history,
       employee,

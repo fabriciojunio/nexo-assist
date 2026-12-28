@@ -4,6 +4,6 @@ import { runtime } from '../../server/runtime.ts';
 
 export default async function ConsolePage() {
   const user = await requirePageUser('analyst');
-  const { desk } = await runtime();
-  return <AnalystConsole user={user} initial={await desk.list()} />;
+  const { desk, company } = await runtime();
+  return <AnalystConsole user={user} initial={await desk.list()} canChangePassword={!company.isDemo} />;
 }

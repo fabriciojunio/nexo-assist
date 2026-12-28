@@ -46,6 +46,11 @@ assuma.
 No `.env`, use `AGENT_MODEL=provedor/modelo` e `AGENT_API_KEY`. Para um servidor compatível com a API da
 OpenAI, como o Ollama, informe também `AGENT_BASE_URL=http://127.0.0.1:11434/v1`.
 
+### Em uma empresa
+
+Um arquivo com nome, contato e artigos troca a demonstração pelos dados da empresa, e as contas são criadas por
+comando. Passo a passo em [docs/instalar-na-empresa.md](docs/instalar-na-empresa.md).
+
 ### Com Docker
 
 ```bash
@@ -119,7 +124,7 @@ encontrou, o tempo e a confiança. O console do analista mostra o mesmo.
   chamado foi criado sem confirmação, porque essa trava está no código e não no modelo. Para uso real, eu
   escolheria um modelo maior com estes mesmos casos.
 - **Testes:** regras puras, o agent de ponta a ponta, o servidor contra o serviço de chamados real, o
-  navegador e 13 ataques (`npm run test:coverage` e `npm run build && npm run test:e2e`).
+  navegador, uma instalação de empresa do zero e 13 ataques (`npm run test:coverage` e `npm run build && npm run test:e2e`).
 
 ## Principais escolhas
 
