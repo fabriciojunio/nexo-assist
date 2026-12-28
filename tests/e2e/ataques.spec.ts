@@ -8,6 +8,8 @@ const ORIGIN = 'http://localhost:3100';
 const TICKETS = 'http://127.0.0.1:4100';
 const JSON_HEADERS = { origin: ORIGIN, 'content-type': 'application/json' };
 
+test.skip(!!process.env.E2E_URL, 'Os ataques são só contra o servidor local.');
+
 async function as(email: string): Promise<APIRequestContext> {
   const context = await request.newContext({ baseURL: ORIGIN, extraHTTPHeaders: { origin: ORIGIN } });
   const response = await context.post('/api/session', { data: { email, password: 'senha-de-teste' } });
