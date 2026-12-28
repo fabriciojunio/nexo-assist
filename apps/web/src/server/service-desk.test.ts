@@ -3,7 +3,7 @@ import type { AddressInfo } from 'node:net';
 import { createHelpCenter, resolveModel, type TurnEvent } from '@nexo/agent';
 import { openDatabase, type Database } from '@nexo/database';
 import { createLogger } from '@nexo/telemetry';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TicketRepository, TICKETS_SCHEMA } from '../../../../services/tickets/src/repository.ts';
 import { seedTickets } from '../../../../services/tickets/src/seed.ts';
 import { createTicketServer } from '../../../../services/tickets/src/server.ts';
@@ -195,11 +195,13 @@ describe('transferência e console', () => {
   it('descarta a resposta do agent quando um analista assume no meio', async () => {
     const service = desk();
     const { id } = await store.open('ana');
-    let assumed: Promise<void> | undefined;
-    const view = await service.send(as('ana'), 'Como está meu chamado?', () => {
-      assumed ??= service.assume(as('rafael'), id);
+    const addMessage = store.addMessage.bind(store);
+    // O analista assume no último instante antes de a resposta pronta ser gravada.
+    vi.spyOn(store, 'addMessage').mockImplementation(async (...args) => {
+      if (args[1].role === 'agent') await service.assume(as('rafael'), id);
+      return addMessage(...args);
     });
-    await assumed;
+    const view = await say(service, 'Como está meu chamado?');
     expect(view.state).toBe('with_analyst');
     expect(view.messages.some(({ role }) => role === 'agent')).toBe(false);
   });

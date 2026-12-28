@@ -12,6 +12,8 @@ export default defineConfig({
   timeout: 30_000,
   retries: process.env.CI ? 1 : 0,
   reporter: [['list'], ['html', { open: 'never' }]],
+  // No site publicado, a queda simulada dos chamados e as novas tentativas somam alguns segundos.
+  expect: { timeout: process.env.E2E_URL ? 15_000 : 5_000 },
   use: {
     baseURL: published ?? `http://localhost:${PORT}`,
     locale: 'pt-BR',
