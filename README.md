@@ -1,5 +1,7 @@
 # Nexo Assist
 
+_[Read this in English](README.en.md)_
+
 Atendimento de TI por conversa. A pessoa conta o problema, o agent consulta os chamados e a central de
 ajuda e escolhe entre responder, perguntar, abrir, atualizar ou passar para um analista. Cada resposta
 mostra o que foi feito e por quê. **Dados simulados.**
